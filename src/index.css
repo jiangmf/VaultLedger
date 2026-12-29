@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-canvas: 248 250 252;
+    --bg-surface: 255 255 255;
+    --bg-subtle: 241 245 249;
+    --bg-elevated: 255 255 255;
+    --border-subtle: 226 232 240;
+    --border-strong: 203 213 225;
+    --text-primary: 15 23 42;
+    --text-secondary: 71 85 105;
+    --text-muted: 100 116 139;
+  }
+
+  .dark {
+    --bg-canvas: 9 13 22;
+    --bg-surface: 15 23 42;
+    --bg-subtle: 23 33 56;
+    --bg-elevated: 30 41 59;
+    --border-subtle: 30 41 59;
+    --border-strong: 51 65 85;
+    --text-primary: 248 250 252;
+    --text-secondary: 148 163 184;
+    --text-muted: 100 116 139;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border-strong) / 0.6);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--border-strong));
+}

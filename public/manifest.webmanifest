@@ -1,0 +1,17 @@
+{
+  "name": "VaultLedger — Encrypted Financial Tracker",
+  "short_name": "VaultLedger",
+  "description": "Zero-knowledge encrypted Net Worth & Canadian Investment Tracker backed by Google Drive",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

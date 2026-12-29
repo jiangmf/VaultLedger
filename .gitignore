@@ -1,0 +1,26 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+release/
+
+# Environment & secrets (keep .env.example)
+.env
+.env.*
+!.env.example
+*.local
+
+# Encrypted vaults, recovery keys & private key material
+*.enc.json
+*recovery-key*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs & OS/editor junk
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

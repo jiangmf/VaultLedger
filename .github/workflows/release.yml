@@ -1,0 +1,166 @@
+name: Build & Publish Electron Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish artifacts to a GitHub Release (unchecked = build artifact only)'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag when publishing manually (e.g. v1.0.0; blank uses package.json version)'
+        type: string
+        default: ''
+      draft:
+        description: 'Create as a draft release (manual runs only)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: electron-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Typecheck & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+  build-and-publish:
+    name: Build Windows Portable & Publish
+    needs: verify
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve release metadata
+        id: meta
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+        run: |
+          $pkgVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $isTag = $env:REF_TYPE -eq "tag"
+
+          if ($isTag) {
+            $tagName = $env:REF_NAME
+            $shouldPublish = "true"
+            $isDraft = "false"
+          } else {
+            $inputTag = "$env:INPUT_RELEASE_TAG".Trim()
+            $tagName = if ($inputTag) { $inputTag } else { "v$pkgVersion" }
+            $shouldPublish = if ($env:INPUT_PUBLISH_RELEASE -eq "true") { "true" } else { "false" }
+            $isDraft = if ($env:INPUT_DRAFT -eq "true") { "true" } else { "false" }
+          }
+
+          if ($tagName -notmatch '^[A-Za-z0-9._-]+$') {
+            throw "Invalid release tag format: '$tagName'"
+          }
+
+          $appVersion = $tagName -replace '^v', ''
+          if ($appVersion -notmatch '^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') {
+            $appVersion = $pkgVersion
+          }
+
+          $isPrerelease = if ($tagName -match '-') { "true" } else { "false" }
+
+          "tag_name=$tagName" >> $env:GITHUB_OUTPUT
+          "app_version=$appVersion" >> $env:GITHUB_OUTPUT
+          "should_publish=$shouldPublish" >> $env:GITHUB_OUTPUT
+          "is_draft=$isDraft" >> $env:GITHUB_OUTPUT
+          "is_prerelease=$isPrerelease" >> $env:GITHUB_OUTPUT
+
+          Write-Host "Resolved release metadata: tag=$tagName version=$appVersion publish=$shouldPublish draft=$isDraft prerelease=$isPrerelease"
+
+      - name: Sync package version to release tag
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.meta.outputs.app_version }}
+        run: |
+          npm version "$env:APP_VERSION" --no-git-tag-version --allow-same-version
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Package Windows portable Electron executable
+        env:
+          # Unsigned portable build; disable auto-discovery of code-signing certificates.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win portable --publish never
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          $exeFiles = Get-ChildItem -Path release -Filter '*.exe' -File
+          if (-not $exeFiles -or $exeFiles.Count -eq 0) {
+            throw 'No Electron .exe artifact found in release/.'
+          }
+
+          $lines = foreach ($file in $exeFiles) {
+            $hash = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -Path release/SHA256SUMS.txt -Encoding utf8
+          Get-Content release/SHA256SUMS.txt
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VaultLedger-windows-${{ steps.meta.outputs.tag_name }}
+          path: |
+            release/*.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.should_publish == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: VaultLedger ${{ steps.meta.outputs.tag_name }}
+          draft: ${{ steps.meta.outputs.is_draft == 'true' }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release/*.exe
+            release/SHA256SUMS.txt

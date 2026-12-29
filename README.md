@@ -33,6 +33,16 @@ npm run electron:start
 npm run electron:build
 ```
 
+### Automated GitHub Releases
+Pushing a version tag (e.g., `v1.0.0`) automatically triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which runs typechecking and unit tests, packages the standalone Windows portable `.exe`, generates `SHA256SUMS.txt`, and publishes a GitHub Release with auto-generated release notes:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+You can also trigger a build (or draft release) manually from the **Actions → Build & Publish Electron Release → Run workflow** button. Public release builds intentionally bundle no Google OAuth credentials — users configure their own Client ID/Secret inside the in-app **Google Drive Setup Wizard**.
+
 Run tests & build:
 
 ```bash

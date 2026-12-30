@@ -114,9 +114,9 @@ function parseTrailingMoneyToken(rawToken: string): { amount: number; isCredit: 
 /**
  * Deterministically parses transaction rows from a native-text PDF page's reading-order lines.
  * Handles Canadian statement patterns such as:
- * - Two date columns: "Nov. 12  Nov. 13  SAMPLE NO FRILLS #100  TORONTO  ON  45.20"
+ * - Two date columns: "Mar. 5  Mar. 6  SAMPLE GROCER #100  TORONTO  ON  45.20"
  * - Single date column: "Dec 14  TIM HORTONS #4421  $5.25"
- * - Wrapped 2nd-line descriptions ("COSTCO WHOLESALE W100\nON  115.00")
+ * - Wrapped 2nd-line descriptions ("WAREHOUSE CLUB #100\nON  115.00")
  * - Foreign-currency detail sublines ("USD 45.00 @ 1.38") attached as `note`
  * - Refund/credit markers ("-29.99", "29.99-", "29.99 CR", "($29.99)")
  * - Split running-balance lines (ignores trailing balance column when 2 amounts exist at line end)
@@ -145,7 +145,7 @@ export function extractNativePdfTextRows(
     const dateMatch = line.match(LEADING_DATE_RE);
     if (!dateMatch) continue;
 
-    // Skip lines that look like statement period headers ("Nov. 12, 2025 to Dec. 11, 2025")
+    // Skip lines that look like statement period headers ("Mar. 5, 2025 to Apr. 4, 2025")
     const afterFirstDate = line.slice(dateMatch[0].length);
     if (/^\s*(?:to|-|–|—|au)\s+/i.test(afterFirstDate)) continue;
 
@@ -155,7 +155,7 @@ export function extractNativePdfTextRows(
     const reconciledDate = reconcileDateToPeriod(rawDate, period);
     if (!reconciledDate) continue;
 
-    // Strip optional second posting date column (e.g. "Nov. 12  Nov. 13  DESCRIPTION ...")
+    // Strip optional second posting date column (e.g. "Mar. 5  Mar. 6  DESCRIPTION ...")
     let remainder = afterFirstDate;
     const secondDateMatch = remainder.match(SECOND_POSTING_DATE_RE);
     if (secondDateMatch) {

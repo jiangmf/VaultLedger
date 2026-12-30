@@ -891,7 +891,7 @@ export async function classifyMerchantsBatchWithAi(
     '- Respect observedIcon + the statement icon legend below (e.g., on CIBC Dividend cards, a shopping bag icon specifically indicates Groceries, NOT general Shopping!).',
     '- IMPORTANT for recurring-bill icons ("document with circular arrows" / "recurring payments"): this icon ONLY indicates the bill is charged automatically/regularly. ALWAYS classify by what the merchant actually provides (e.g., mobile/internet/hydro -> Utilities & Telecom, streaming/cloud/software memberships -> Subscriptions, gyms -> Health & Fitness).',
     '- NEVER let an ambiguous or conflicting icon override an unmistakable merchant name (e.g., a known supermarket chain is always Groceries).',
-    '- Strip franchise/city/store noise when creating clean "merchant" names (e.g., "SAMPLE NO FRILLS #100 TORONTO ON" -> "No Frills", "FRESCHO #1000" -> "FreshCo", "PRESTO AUTO/..." -> "Presto Transit").',
+    '- Strip franchise/city/store noise when creating clean "merchant" names (e.g., "METRO GROCERY #100 TORONTO ON" -> "Metro", "FRESHCO #200" -> "FreshCo", "PRESTO AUTO/..." -> "Presto Transit").',
     '- Use rowKind="non_spending" for credit card payments, transfers (TRSF FROM/DE ACCT/CPT, PAIEMENT MERCI, PAYMENT - THANK YOU), or payroll.',
     '- Set categorySource="pdf_icon" when observedIcon strongly confirmed the category; otherwise "ai_name".',
     '- Use "cat_uncategorized" ONLY when truly unidentifiable.',

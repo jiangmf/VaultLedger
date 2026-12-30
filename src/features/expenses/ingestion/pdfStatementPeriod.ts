@@ -199,7 +199,7 @@ function extractMonthDay(rawDate: string): { month: number; day: number; explici
     };
   }
 
-  // "Nov. 12" or "Nov 12, 2025"
+  // "Mar. 5" or "Mar 5, 2025"
   const wordMd = s.match(new RegExp(`^(${MONTH_TOKEN})\\s+(\\d{1,2})(?:,?\\s+(20\\d{2}))?$`, 'i'));
   if (wordMd) {
     const m = parseMonthWord(wordMd[1]);
@@ -212,7 +212,7 @@ function extractMonthDay(rawDate: string): { month: number; day: number; explici
     }
   }
 
-  // "12 Nov" or "12 Nov 2025"
+  // "5 Mar" or "5 Mar 2025"
   const wordDm = s.match(new RegExp(`^(\\d{1,2})[-\\s](${MONTH_TOKEN})(?:[-\\s]+(20\\d{2}))?$`, 'i'));
   if (wordDm) {
     const m = parseMonthWord(wordDm[2]);

@@ -12,7 +12,7 @@ Open **System → Local AI Runtime** inside the Electron app. VaultLedger automa
 
 | Model Preset | Quantization | Est. Disk Size | Context / Slots | Est. Peak VRAM | Best For |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Qwen3-VL-8B-Instruct** *(Default)* | `Q4_K_M` + vision projector | ~6.1 GB | 8K ctx · 1 slot | ~8.2 GB | Maximum accuracy on 12 GB+ GPUs (e.g., RTX 4070) |
+| **Qwen3-VL-8B-Instruct** *(Default)* | `Q4_K_M` + vision projector | ~6.1 GB | 8K ctx · 1 slot | ~8.2 GB | Maximum accuracy on 12 GB+ GPUs |
 | **Qwen3-VL-4B-Instruct** | `Q4_K_M` + vision projector | ~3.3 GB | 16K ctx · 2 slots | ~5.6 GB | Faster throughput or 6–8 GB VRAM GPUs |
 
 All runtime binaries and GGUF model weights are stored privately in:

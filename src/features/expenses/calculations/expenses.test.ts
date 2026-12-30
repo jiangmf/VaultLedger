@@ -477,67 +477,67 @@ describe('Expense Tracker — AI Vision PDF Extraction Parsing', () => {
   it('extracts statement period from Page 1 summary and reconciles transaction dates including year-crossing & VLM wrong-year overrides', () => {
     // Bank statement period with year only at end of range
     const bankPeriod = extractStatementPeriodFromPages([
-      'CIBC Dividend Visa Infinite\nStatement Period: November 12 to December 11, 2025\nPrevious Balance $900.00',
-      "Transactions since your last statement\nNov. 12  Nov. 13  SAMPLE NO FRILLS #100  45.20",
+      'CIBC Dividend Visa Infinite\nStatement Period: March 5 to April 4, 2025\nPrevious Balance $900.00',
+      'Transactions since your last statement\nMar. 5  Mar. 6  SAMPLE GROCER #100  45.20',
     ]);
-    expect(bankPeriod.periodStart).toBe('2025-11-12');
-    expect(bankPeriod.periodEnd).toBe('2025-12-11');
+    expect(bankPeriod.periodStart).toBe('2025-03-05');
+    expect(bankPeriod.periodEnd).toBe('2025-04-04');
     expect(bankPeriod.statementYear).toBe(2025);
 
     // Overrides hallucinated 2026 year from VLM back to actual 2025 billing year
-    expect(reconcileDateToPeriod('2026-11-12', bankPeriod)).toBe('2025-11-12');
-    expect(reconcileDateToPeriod('Nov. 29', bankPeriod)).toBe('2025-11-29');
-    expect(reconcileDateToPeriod('Dec. 5', bankPeriod)).toBe('2025-12-05');
+    expect(reconcileDateToPeriod('2026-03-05', bankPeriod)).toBe('2025-03-05');
+    expect(reconcileDateToPeriod('Mar. 22', bankPeriod)).toBe('2025-03-22');
+    expect(reconcileDateToPeriod('Apr. 2', bankPeriod)).toBe('2025-04-02');
 
     // Year-crossing billing period (Dec 2025 -> Jan 2026)
     const crossYear = extractStatementPeriodFromPages([
-      'Statement Period: December 12 to January 11, 2026',
+      'Statement Period: December 15 to January 14, 2026',
     ]);
-    expect(crossYear.periodStart).toBe('2025-12-12');
-    expect(crossYear.periodEnd).toBe('2026-01-11');
+    expect(crossYear.periodStart).toBe('2025-12-15');
+    expect(crossYear.periodEnd).toBe('2026-01-14');
     expect(reconcileDateToPeriod('Dec. 28', crossYear)).toBe('2025-12-28');
     expect(reconcileDateToPeriod('Jan. 4', crossYear)).toBe('2026-01-04');
   });
 
-  it('recognizes bilingual transfers, Canadian merchant typos, and merges overlapping strips without dropping legitimate same-day duplicates', async () => {
+  it('recognizes bilingual transfers, Canadian merchant keywords, and merges overlapping strips without dropping legitimate same-day duplicates', async () => {
     expect(isLikelyNonSpendingRow('TRSF FROM/DE ACCT/CPT 0000-XXXX-000')).toBe(true);
     expect(isLikelyNonSpendingRow('PAIEMENT - MERCI')).toBe(true);
-    expect(classifyByKeywords('FRESCHO #1000 TORONTO ON', CATEGORIES).categoryId).toBe('cat_groceries');
+    expect(classifyByKeywords('FRESHCO #200 TORONTO ON', CATEGORIES).categoryId).toBe('cat_groceries');
     expect(classifyByKeywords('METRO SUPERMARKET TORONTO ON', CATEGORIES).categoryId).toBe('cat_groceries');
     expect(classifyByKeywords('BELL CANADA TORONTO ON', CATEGORIES).categoryId).toBe('cat_utilities');
     expect(classifyByKeywords('SPOTIFY PREMIUM TORONTO ON', CATEGORIES).categoryId).toBe('cat_subscriptions');
     expect(classifyByKeywords('ANNUAL CARD FEE', CATEGORIES).categoryId).toBe('cat_fees');
 
     const anchors = extractStructuredTextAnchors(
-      'Nov. 12  Nov. 13  SAMPLE NO FRILLS #100  42.10\nDec. 5  Dec. 7  COSTCO WHOLESALE W100\nON  115.00',
+      'Mar. 5  Mar. 6  SAMPLE GROCER #100  42.10\nApr. 2  Apr. 3  WAREHOUSE CLUB #100\nON  115.00',
     );
-    expect(anchors).toContain('SAMPLE NO FRILLS #100');
-    expect(anchors).toContain('COSTCO WHOLESALE W100 ON  115.00');
+    expect(anchors).toContain('SAMPLE GROCER #100');
+    expect(anchors).toContain('WAREHOUSE CLUB #100 ON  115.00');
 
-    // Cross-strip overlap deduplication preserves two identical Costco rows in bottom strip
+    // Cross-strip overlap deduplication preserves two identical Warehouse rows in bottom strip
     // while removing the single overlapping Metro row shared between strips
     const merged = mergeOverlappingStripRows([
       [
-        { date: '2025-11-26', rawDate: 'Nov. 26', rawDescription: 'FRESCHO #1000', amount: 42.1, rowKind: 'expense', observedIcon: 'shopping bag' },
-        { date: '2025-11-29', rawDate: 'Nov. 29', rawDescription: 'METRO SUPERMARKET', amount: 61.5, rowKind: 'expense' },
+        { date: '2025-03-18', rawDate: 'Mar. 18', rawDescription: 'FRESHCO #200', amount: 42.1, rowKind: 'expense', observedIcon: 'shopping bag' },
+        { date: '2025-03-22', rawDate: 'Mar. 22', rawDescription: 'METRO SUPERMARKET', amount: 61.5, rowKind: 'expense' },
       ],
       [
-        { date: '2025-11-29', rawDate: 'Nov. 29', rawDescription: 'METRO SUPERMARKET', amount: 61.5, rowKind: 'expense', observedIcon: 'shopping bag' },
-        { date: '2025-12-05', rawDate: 'Dec. 5', rawDescription: 'COSTCO WHOLESALE W100', amount: 80.0, rowKind: 'expense' },
-        { date: '2025-12-05', rawDate: 'Dec. 5', rawDescription: 'COSTCO WHOLESALE W100', amount: 80.0, rowKind: 'expense' },
+        { date: '2025-03-22', rawDate: 'Mar. 22', rawDescription: 'METRO SUPERMARKET', amount: 61.5, rowKind: 'expense', observedIcon: 'shopping bag' },
+        { date: '2025-04-02', rawDate: 'Apr. 2', rawDescription: 'WAREHOUSE CLUB #100', amount: 80.0, rowKind: 'expense' },
+        { date: '2025-04-02', rawDate: 'Apr. 2', rawDescription: 'WAREHOUSE CLUB #100', amount: 80.0, rowKind: 'expense' },
       ],
     ]);
     expect(merged).toHaveLength(4);
     expect(merged[1].observedIcon).toBe('shopping bag');
-    expect(merged.filter((r) => r.rawDescription.includes('COSTCO'))).toHaveLength(2);
+    expect(merged.filter((r) => r.rawDescription.includes('WAREHOUSE'))).toHaveLength(2);
 
     // Two-pass strip extraction reconciles year + Pass 3 reason-first classification respects icon legend
     const mockStripChat: LocalAiChatFn = async () => ({
       content: JSON.stringify({
         rows: [
           {
-            date: '2026-11-26', // Wrong year guessed by VLM
-            rawDescription: 'FRESCHO #1000 TORONTO ON',
+            date: '2026-03-18', // Wrong year guessed by VLM
+            rawDescription: 'FRESHCO #200 TORONTO ON',
             amount: 55.4,
             rowKind: 'expense',
             observedIcon: 'shopping bag',
@@ -554,19 +554,19 @@ describe('Expense Tracker — AI Vision PDF Extraction Parsing', () => {
         pageNumber: 2,
         imageDataUrl: 'data:image/png;base64,AAAA',
         strips: [],
-        extractedText: 'Nov. 26  Nov. 30  FRESCHO #1000 TORONTO ON  55.40',
+        extractedText: 'Mar. 18  Mar. 20  FRESHCO #200 TORONTO ON  55.40',
         width: 1700,
         height: 2200,
       },
       { stripIndex: 0, totalStrips: 2, imageDataUrl: 'data:image/png;base64,AAAA', label: 'Top Half' },
       {
-        period: { periodStart: '2025-11-12', periodEnd: '2025-12-11', statementYear: 2025 },
+        period: { periodStart: '2025-03-05', periodEnd: '2025-04-04', statementYear: 2025 },
         iconLegend: [{ iconDescription: 'shopping bag', meaning: 'Groceries (4% cash back)' }],
         chatFn: mockStripChat,
       },
     );
     expect(stripRows).toHaveLength(1);
-    expect(stripRows[0].date).toBe('2025-11-26');
+    expect(stripRows[0].date).toBe('2025-03-18');
     expect(stripRows[0].observedIcon).toBe('shopping bag');
 
     const mockClassifyChat: LocalAiChatFn = async () => ({
@@ -590,7 +590,7 @@ describe('Expense Tracker — AI Vision PDF Extraction Parsing', () => {
       [
         {
           index: 0,
-          rawDescription: 'FRESCHO #1000 TORONTO ON',
+          rawDescription: 'FRESHCO #200 TORONTO ON',
           observedIcon: 'shopping bag',
           keywordHint: 'Groceries',
           initialRowKind: 'expense',
@@ -614,32 +614,32 @@ describe('Expense Tracker — AI Vision PDF Extraction Parsing', () => {
     const sampleStatementText = [
       'Transactions since your last statement',
       'TRANS DATE  POSTING DATE  DESCRIPTION  AMOUNT',
-      'Card number: XXXX XXXX XXXX 0000  ALEX SAMPLE',
-      'Nov. 12  Nov. 13  SAMPLE NO FRILLS #100  TORONTO  ON  50.00',
-      'Nov. 27  Nov. 30  TRSF FROM/DE ACCT/CPT  0000-XXXX-000  -1,000.00',
-      'Dec. 5  Dec. 7  COSTCO WHOLESALE W100  TORONTO  120.00',
+      'Card number: XXXX XXXX XXXX 0000  SAMPLE CARDHOLDER',
+      'Mar. 5  Mar. 6  SAMPLE GROCER #100  TORONTO  ON  50.00',
+      'Mar. 19  Mar. 21  TRSF FROM/DE ACCT/CPT  0000-XXXX-000  -1,000.00',
+      'Apr. 2  Apr. 3  WAREHOUSE CLUB #100  TORONTO  120.00',
       'ON',
-      'Dec. 5  Dec. 7  COSTCO WHOLESALE W100  TORONTO  120.00',
+      'Apr. 2  Apr. 3  WAREHOUSE CLUB #100  TORONTO  120.00',
       'ON',
-      'Dec. 8  Dec. 9  AMAZON.CA REFUND  29.99 CR',
-      'Subtotal for ALEX SAMPLE  1,290.00',
+      'Apr. 3  Apr. 4  ONLINE STORE REFUND  29.99 CR',
+      'Subtotal for SAMPLE CARDHOLDER  1,290.00',
     ].join('\n');
 
-    const period = { periodStart: '2025-11-12', periodEnd: '2025-12-11', statementYear: 2025 };
+    const period = { periodStart: '2025-03-05', periodEnd: '2025-04-04', statementYear: 2025 };
     const native = extractNativePdfTextRows(sampleStatementText, period);
 
     expect(native.highConfidence).toBe(true);
     expect(native.rows).toHaveLength(5);
     expect(native.rows[0]).toMatchObject({
-      date: '2025-11-12',
+      date: '2025-03-05',
       amount: 50.0,
       rowKind: 'expense',
     });
     expect(native.rows[1].rowKind).toBe('non_spending');
-    expect(native.rows[2].rawDescription).toContain('COSTCO WHOLESALE W100');
-    expect(native.rows[3].rawDescription).toContain('COSTCO WHOLESALE W100');
+    expect(native.rows[2].rawDescription).toContain('WAREHOUSE CLUB #100');
+    expect(native.rows[3].rawDescription).toContain('WAREHOUSE CLUB #100');
     expect(native.rows[4]).toMatchObject({
-      date: '2025-12-08',
+      date: '2025-04-03',
       amount: 29.99,
       rowKind: 'refund',
     });
@@ -856,30 +856,30 @@ describe('Expense Tracker — Analytics, Recurring Detection, Insights & Vault C
 
   it('detects recurring subscriptions & telecom bills with occasional add-ons, promo/rate changes, 30-day cycles, and per-card statement lag', () => {
     const complexTxs: ExpenseTransaction[] = [
-      // Cloud subscription with base monthly fee ($9.50) + occasional domain renewal spikes
-      { id: 'c1', date: '2026-08-02', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 29.0, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-08-03' },
-      { id: 'c2', date: '2026-09-01', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 9.5, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-09-02' },
-      { id: 'c3', date: '2026-10-01', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 9.5, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-10-02' },
-      { id: 'c4', date: '2026-11-01', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 34.0, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-11-02' },
-      { id: 'c5', date: '2026-12-01', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 9.5, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-12-02' },
+      // Cloud subscription with base monthly fee ($9.50) + occasional renewal spikes
+      { id: 'c1', date: '2026-05-05', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 29.0, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-05-06' },
+      { id: 'c2', date: '2026-06-05', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 9.5, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-06-06' },
+      { id: 'c3', date: '2026-07-05', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 9.5, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-07-06' },
+      { id: 'c4', date: '2026-08-05', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 34.0, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-08-06' },
+      { id: 'c5', date: '2026-09-05', merchant: 'Cloud Host Co', rawDescription: 'CLOUD HOST', amount: 9.5, type: 'expense', categoryId: 'cat_subscriptions', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-09-06' },
 
-      // 30-day prepaid mobile bill with a reward-points discount month, last billed Nov 13 (before Card A Dec 11 close)
-      { id: 'm1', date: '2026-07-16', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-07-17' },
-      { id: 'm2', date: '2026-08-15', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-08-16' },
-      { id: 'm3', date: '2026-09-14', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 25.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-09-15' },
-      { id: 'm4', date: '2026-10-14', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-10-15' },
-      { id: 'm5', date: '2026-11-13', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-11-14' },
+      // 30-day prepaid mobile bill with a discount month, last billed Aug 14 (before Card A Sep 5 close)
+      { id: 'm1', date: '2026-04-16', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-04-17' },
+      { id: 'm2', date: '2026-05-16', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-05-17' },
+      { id: 'm3', date: '2026-06-15', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 25.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-06-16' },
+      { id: 'm4', date: '2026-07-15', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-07-16' },
+      { id: 'm5', date: '2026-08-14', merchant: 'Prepaid Mobile', rawDescription: 'PREPAID MOBILE', amount: 40.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-08-15' },
 
-      // Monthly ISP that had a promo rate earlier and increased to a higher plan later, last billed Nov 20
-      { id: 'i1', date: '2026-06-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 35.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-06-23' },
-      { id: 'i2', date: '2026-07-20', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 35.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-07-21' },
-      { id: 'i3', date: '2026-08-20', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-08-21' },
-      { id: 'i4', date: '2026-09-21', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-09-22' },
-      { id: 'i5', date: '2026-10-20', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-10-21' },
-      { id: 'i6', date: '2026-11-20', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-11-21' },
+      // Monthly ISP with an earlier promo rate and later regular rate, last billed Aug 22
+      { id: 'i1', date: '2026-03-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 35.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-03-23' },
+      { id: 'i2', date: '2026-04-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 35.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-04-23' },
+      { id: 'i3', date: '2026-05-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-05-23' },
+      { id: 'i4', date: '2026-06-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-06-23' },
+      { id: 'i5', date: '2026-07-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-07-23' },
+      { id: 'i6', date: '2026-08-22', merchant: 'Home Fiber ISP', rawDescription: 'HOME FIBER ISP', amount: 55.0, type: 'expense', categoryId: 'cat_utilities', sourceLabel: 'Card A', classificationSource: 'rule', createdAt: '2026-08-23' },
 
-      // Card B has a newer transaction on Dec 29 (46 days after Nov 13 Prepaid Mobile charge)
-      { id: 'b1', date: '2026-12-29', merchant: 'Corner Market', rawDescription: 'CORNER MARKET', amount: 22.0, type: 'expense', categoryId: 'cat_groceries', sourceLabel: 'Card B', classificationSource: 'rule', createdAt: '2026-12-29' },
+      // Card B has a newer transaction on Sep 29 (46 days after Aug 14 Prepaid Mobile charge)
+      { id: 'b1', date: '2026-09-29', merchant: 'Corner Market', rawDescription: 'CORNER MARKET', amount: 22.0, type: 'expense', categoryId: 'cat_groceries', sourceLabel: 'Card B', classificationSource: 'rule', createdAt: '2026-09-29' },
     ];
 
     const detected = detectRecurringCharges(complexTxs, CATEGORIES);

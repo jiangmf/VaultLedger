@@ -429,16 +429,13 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
     <div className="space-y-5">
       {/* Header Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-ink-primary">Expense Transactions</h2>
-          <p className="text-xs text-ink-secondary">
-            Showing <strong>{filteredTransactions.length}</strong> of {transactions.length} entries
-            · Filtered Net:{' '}
-            <strong className="tabular-nums text-ink-primary">
-              {formatCAD(filteredNetTotal)}
-            </strong>
-          </p>
-        </div>
+        <p className="text-xs text-ink-secondary">
+          Showing <strong className="text-ink-primary">{filteredTransactions.length}</strong> of{' '}
+          {transactions.length} entries · Net:{' '}
+          <strong className="tabular-nums text-ink-primary">
+            {formatCAD(filteredNetTotal)}
+          </strong>
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -657,14 +654,13 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
       </div>
 
       {hasActiveFilters && (
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-ink-muted">Active filters applied</span>
+        <div className="flex items-center text-xs">
           <button
             type="button"
             onClick={clearFilters}
             className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 font-medium text-ink-secondary hover:text-ink-primary"
           >
-            <X className="h-3 w-3" /> Clear all filters
+            <X className="h-3 w-3" /> Clear filters
           </button>
         </div>
       )}
@@ -1122,7 +1118,7 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-ink-secondary">
-              Amount (CAD · supports equations like 42.50 + 18.25)
+              Amount (CAD)
             </label>
             <div className="mt-1">
               <CurrencyExpressionInput
@@ -1254,8 +1250,13 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
                   <Badge variant="slate">{b.sourceLabel}</Badge>
                 </div>
                 <p className="mt-1 text-[11px] text-ink-muted">
-                  Imported {b.importedCount} rows (skipped {b.skippedCount}) · {b.parserMode} ·{' '}
-                  {new Date(b.importedAt).toLocaleString('en-CA')}
+                  Imported {b.importedCount} rows (skipped {b.skippedCount}) ·{' '}
+                  {b.parserMode === 'local-ai-vision'
+                    ? 'Local AI Vision'
+                    : b.parserMode === 'local-ai-csv'
+                      ? 'Local AI CSV'
+                      : 'Rules Only'}{' '}
+                  · {new Date(b.importedAt).toLocaleString('en-CA')}
                 </p>
               </div>
               <button

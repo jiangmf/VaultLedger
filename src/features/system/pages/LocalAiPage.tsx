@@ -9,7 +9,6 @@ import {
   Monitor,
   Play,
   RefreshCw,
-  ShieldCheck,
   Sparkles,
   Square,
   Trash2,
@@ -207,38 +206,36 @@ export const LocalAiPage: React.FC = () => {
   const vramGb = status.hardware?.vramMb
     ? (status.hardware.vramMb / 1024).toFixed(1)
     : null;
+  const selectedPreset =
+    status.presets?.find((p) => p.id === modelPresetChoice) ?? status.preset;
+  const installedPresetKnown = Boolean(
+    status.manifest &&
+      status.presets?.some((p) => p.id === status.manifest?.modelPresetId),
+  );
   const hasModelUpgrade = Boolean(
-    status.installed &&
-      status.manifest &&
-      status.manifest.modelPresetId !== status.preset.id,
+    status.installed && status.manifest && !installedPresetKnown,
   );
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-xl font-bold tracking-tight text-ink-primary">
-              Local AI Runtime
-            </h2>
-            {status.installed ? (
-              <Badge variant="emerald">Installed</Badge>
-            ) : (
-              <Badge variant="slate">Not Installed</Badge>
-            )}
-            {status.serverState === 'running' && (
-              <Badge variant="sky">Model Loaded in VRAM</Badge>
-            )}
-            {status.serverState === 'starting' && (
-              <Badge variant="amber">Loading Model...</Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Self-contained <code className="text-xs">llama.cpp</code> +{' '}
-            <strong>{status.preset.displayName}</strong> for private, high-accuracy PDF table &amp;
-            category icon extraction and arbitrary CSV merchant classification.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {status.installed ? (
+            <Badge variant="emerald">Installed</Badge>
+          ) : (
+            <Badge variant="slate">Not Installed</Badge>
+          )}
+          {status.serverState === 'running' && (
+            <Badge variant="sky">Loaded in VRAM</Badge>
+          )}
+          {status.serverState === 'starting' && (
+            <Badge variant="amber">Loading Model...</Badge>
+          )}
+          <span className="text-xs text-ink-secondary">
+            100% local <code className="text-[11px]">llama.cpp</code> on{' '}
+            <code className="text-[11px]">127.0.0.1</code> · auto-unloads after 5 min idle
+          </span>
         </div>
 
         <button
@@ -247,42 +244,22 @@ export const LocalAiPage: React.FC = () => {
           disabled={isInstallingNow}
           className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink-primary disabled:opacity-50"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh Status
+          <RefreshCw className="h-3.5 w-3.5" /> Refresh
         </button>
       </div>
 
-      {/* Zero-Knowledge Privacy Callout */}
-      <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-sm">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-        <div className="space-y-1">
-          <p className="font-semibold text-emerald-300">
-            100% On-Device · Zero Cloud AI · Zero System-Wide Installs
-          </p>
-          <p className="text-xs leading-relaxed text-ink-secondary">
-            VaultLedger downloads <code className="text-[11px]">llama-server.exe</code> and the
-            SHA-256 verified vision model directly into its private app data folder. During
-            statement imports, the server runs strictly on{' '}
-            <code className="text-[11px]">127.0.0.1</code> with an ephemeral session token and
-            automatically unloads after 5 minutes of inactivity to free your GPU VRAM. Neither
-            statements nor model weights are ever synced to Google Drive.
-          </p>
-        </div>
-      </div>
-
-      {/* Web PWA Notice */}
+      {/* Web Mode Notice */}
       {!status.available && (
         <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
           <Monitor className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
           <div className="space-y-1">
             <p className="font-semibold text-amber-300">
-              Desktop App Required for Local AI Runtime
+              Desktop App Required for Local AI
             </p>
             <p className="text-xs leading-relaxed text-ink-secondary">
-              You are currently running VaultLedger in a web browser, which cannot spawn local GPU
-              processes. Launch the standalone <strong>VaultLedger Desktop (Electron)</strong> app
-              to use one-click Local AI setup and PDF vision extraction. CSV statement imports,
-              merchant rules, manual expenses, and the Spending Dashboard continue working fully in
-              the browser.
+              Launch the standalone <strong>VaultLedger Desktop</strong> app to run local GPU models
+              and PDF icon reading. CSV and native-text PDF imports (rules &amp; keyword matching)
+              still work in the browser.
             </p>
           </div>
         </div>
@@ -293,7 +270,7 @@ export const LocalAiPage: React.FC = () => {
         <div className="flex items-start gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-semibold">Local AI Notice</p>
+            <p className="font-semibold">Local AI Error</p>
             <p className="whitespace-pre-wrap break-words text-xs text-rose-200/90">
               {error || status.serverError}
             </p>
@@ -301,20 +278,18 @@ export const LocalAiPage: React.FC = () => {
         </div>
       )}
 
-      {/* Model Upgrade Available Banner */}
+      {/* Legacy Model Upgrade Banner */}
       {hasModelUpgrade && status.manifest && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm">
           <div className="flex items-start gap-3">
             <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
             <div className="space-y-0.5">
               <p className="font-semibold text-sky-300">
-                Faster Model Available: {status.preset.displayName}
+                Newer Model Available: {status.preset.displayName}
               </p>
               <p className="text-xs text-ink-secondary">
-                Currently installed: <strong>{status.manifest.modelDisplayName}</strong>. Upgrading
-                switches to {status.preset.displayName} (~{status.preset.estimatedDiskGb} GB,{' '}
-                {status.activeParallelSlots ?? status.preset.parallelSlots}× parallel PDF page
-                slots) and automatically removes old model files.
+                Installed: <strong>{status.manifest.modelDisplayName}</strong>. Upgrading replaces
+                legacy model files automatically (~{status.preset.estimatedDiskGb} GB).
               </p>
             </div>
           </div>
@@ -359,7 +334,7 @@ export const LocalAiPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="text-ink-muted">Est. Peak VRAM Usage</span>
               <span className="tabular-nums font-medium text-emerald-400">
-                ~{status.preset.estimatedVramGb} GB ({status.activeParallelSlots ?? status.preset.parallelSlots}× parallel ·{' '}
+                ~{selectedPreset.estimatedVramGb} GB ({status.activeParallelSlots ?? selectedPreset.parallelSlots}× ·{' '}
                 {status.configuredParallelSlots ? 'custom' : 'auto'})
               </span>
             </div>
@@ -392,16 +367,16 @@ export const LocalAiPage: React.FC = () => {
               <span className="tabular-nums font-medium text-ink-primary">
                 {status.installed
                   ? formatBytes(status.diskUsageBytes)
-                  : `~${status.preset.estimatedDiskGb} GB required`}
+                  : `~${selectedPreset.estimatedDiskGb} GB required`}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="shrink-0 text-ink-muted">Private Folder</span>
+              <span className="shrink-0 text-ink-muted">Storage Folder</span>
               <span
                 className="truncate font-mono text-xs text-ink-secondary"
                 title={status.aiRootDir}
               >
-                {status.aiRootDir || '%APPDATA%\\VaultLedger\\ai'}
+                {status.aiRootDir || 'Desktop app only'}
               </span>
             </div>
           </div>
@@ -413,12 +388,12 @@ export const LocalAiPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-semibold text-ink-primary">
-              {status.installed ? 'Runtime Controls & Maintenance' : 'One-Click Local AI Setup'}
+              {status.installed ? 'Runtime Controls' : 'One-Click Local AI Setup'}
             </h3>
             <p className="mt-0.5 text-xs text-ink-secondary">
               {status.installed
-                ? 'Start, test, unload VRAM, switch GPU backend, or remove local model files.'
-                : `Downloads llama.cpp (Windows x64) + ${status.preset.displayName} weights + vision projector (~${status.preset.estimatedDiskGb} GB total) with automatic resume & SHA-256 verification.`}
+                ? 'Test, preload or unload VRAM, adjust parallel slots, or switch models.'
+                : `Downloads llama.cpp + ${selectedPreset.displayName} (~${selectedPreset.estimatedDiskGb} GB) with SHA-256 verification.`}
             </p>
           </div>
 

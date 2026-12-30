@@ -141,8 +141,8 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, chil
   const renderSyncBadge = () => {
     if (storageMode === 'demo') {
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-300">
-          <Play className="h-3 w-3" /> Demo Sandbox
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-xs font-medium text-violet-300 lg:hidden">
+          <Play className="h-3 w-3" /> Demo
         </span>
       );
     }
@@ -151,7 +151,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, chil
       case 'saving':
         return (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-medium text-sky-400">
-            <Loader2 className="h-3 w-3 animate-spin" /> Encrypting &amp; syncing...
+            <Loader2 className="h-3 w-3 animate-spin" /> Syncing...
           </span>
         );
       case 'dirty':
@@ -161,13 +161,13 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, chil
             onClick={() => void saveNow({ createBackup: true })}
             className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
           >
-            <RefreshCw className="h-3 w-3" /> Unsaved changes — Sync
+            <RefreshCw className="h-3 w-3" /> Unsaved — Sync
           </button>
         );
       case 'synced':
         return (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400">
-            <CheckCircle2 className="h-3 w-3" /> Encrypted &amp; synced
+            <CheckCircle2 className="h-3 w-3" /> Synced
           </span>
         );
       case 'conflict':

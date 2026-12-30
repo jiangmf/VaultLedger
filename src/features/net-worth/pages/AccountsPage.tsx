@@ -137,17 +137,13 @@ export const AccountsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-ink-primary">Accounts</h2>
-          <p className="mt-0.5 text-sm text-ink-secondary">
-            {activeCount} active · {inactiveCount} inactive (archived accounts remain included in
-            historical totals and realized P&amp;L)
-          </p>
-        </div>
+        <p className="text-sm text-ink-secondary">
+          {activeCount} active · {inactiveCount} inactive
+        </p>
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
         >
           <Plus className="h-4 w-4" /> Add Account
         </button>
@@ -333,7 +329,6 @@ export const AccountsPage: React.FC = () => {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editingAccount ? 'Edit Account' : 'Add Account'}
-        subtitle="Tag accounts under Banking, Investment (TFSA, FHSA, RRSP, Margin), Other Assets (Insurance, Loans Lent Out), or Liabilities."
       >
         <form onSubmit={handleSave} className="space-y-4">
           {formError && (

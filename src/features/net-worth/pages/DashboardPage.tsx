@@ -714,10 +714,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-semibold text-ink-primary">
-                  Current Contribution Room
+                  Contribution Room ({currentYear})
                 </h3>
                 <p className="text-xs text-ink-secondary">
-                  Remaining TFSA, FHSA, and RRSP room as of {currentYear} (CRA carry-forward rules)
+                  Remaining TFSA, FHSA &amp; RRSP room
                 </p>
               </div>
               <button
@@ -796,7 +796,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <div>
             <h3 className="text-base font-semibold text-ink-primary">Per-Account History</h3>
             <p className="text-xs text-ink-secondary">
-              Click any account pill below to toggle visibility on the chart
+              Click an account to toggle visibility
             </p>
           </div>
 

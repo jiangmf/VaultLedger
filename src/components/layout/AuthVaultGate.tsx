@@ -215,29 +215,29 @@ export const AuthVaultGate: React.FC = () => {
               VaultLedger
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-              Private Canadian net worth, daily account snapshots, TFSA / FHSA / RRSP yearly
-              contribution room, and investment P&amp;L — encrypted right in your browser before
-              syncing to your own Google Drive.
+              Private Canadian net worth, registered contribution rooms (TFSA, FHSA, RRSP), and
+              local-AI expense tracking — encrypted client-side before syncing to your own Google
+              Drive.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[
               {
-                title: 'True Zero-Knowledge',
-                desc: 'Encrypted client-side with PBKDF2 + AES-256-GCM. Keys live in memory only.',
+                title: 'Zero-Knowledge Vault',
+                desc: 'Encrypted client-side with PBKDF2 + AES-256-GCM. Keys stay in memory only.',
               },
               {
                 title: 'Your Google Drive',
-                desc: 'Stored in FinancialTracker/vault.enc.json using least-privilege drive.file access.',
+                desc: 'Stored in FinancialTracker/vault.enc.json with least-privilege drive.file scope.',
               },
               {
-                title: 'Canadian Accounts',
-                desc: 'Track Banking, TFSA, FHSA, RRSP, Margin, and Liabilities in CAD.',
+                title: 'Canadian Registered Accounts',
+                desc: 'Track Banking, TFSA, FHSA, RRSP, Margin, Liabilities, and investment P&L.',
               },
               {
-                title: 'Fast Data Entry',
-                desc: 'Inline equations (100+200+300) and wide CSV spreadsheet history import.',
+                title: 'Local-AI Expense Tracking',
+                desc: 'Parse CSV & PDF statements offline with category trends, YoY, and recurring bills.',
               },
             ].map((item) => (
               <div
@@ -281,10 +281,10 @@ export const AuthVaultGate: React.FC = () => {
                       </div>
                       <div>
                         <h3 className="text-sm font-semibold text-ink-primary">
-                          Google Drive (Recommended)
+                          Google Drive
                         </h3>
                         <p className="text-xs text-ink-secondary">
-                          Encrypted sync across devices + rolling automatic backups
+                          Encrypted sync across devices with rolling backups
                         </p>
                       </div>
                     </div>
@@ -333,7 +333,7 @@ export const AuthVaultGate: React.FC = () => {
                         Local Encrypted Vault
                       </p>
                       <p className="text-xs text-ink-secondary">
-                        Stored encrypted in this browser (migrate to Google Drive anytime)
+                        Encrypted on this device (migrate to Google Drive anytime)
                       </p>
                     </div>
                   </div>
@@ -355,7 +355,7 @@ export const AuthVaultGate: React.FC = () => {
                         Launch Demo Sandbox
                       </p>
                       <p className="text-xs text-ink-secondary">
-                        Explore 12 months of sample Canadian accounts, P&amp;L &amp; contribution room
+                        Explore sample accounts, contribution rooms, and 2 years of expenses
                       </p>
                     </div>
                   </div>
@@ -380,7 +380,7 @@ export const AuthVaultGate: React.FC = () => {
                   <span className="text-xs text-ink-muted">
                     {storageMode === 'google-drive'
                       ? userProfile?.email ?? 'Google Drive'
-                      : 'Local Browser Vault'}
+                      : 'Local Encrypted Vault'}
                   </span>
                 </div>
 
@@ -554,7 +554,7 @@ export const AuthVaultGate: React.FC = () => {
                   <span className="text-xs text-ink-muted">
                     {storageMode === 'google-drive'
                       ? userProfile?.email ?? 'Google Drive'
-                      : 'Local Browser Vault'}
+                      : 'Local Encrypted Vault'}
                   </span>
                 </div>
 

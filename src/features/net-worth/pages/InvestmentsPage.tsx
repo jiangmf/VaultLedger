@@ -206,21 +206,15 @@ export const InvestmentsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-ink-primary">
-            Investments, Contribution Room &amp; P&amp;L
-          </h2>
-          <p className="mt-0.5 text-sm text-ink-secondary">
-            CRA-aggregated TFSA / FHSA / RRSP allocation room, contributions &amp; withdrawals by
-            account type, and total P&amp;L.
-          </p>
-        </div>
+        <p className="text-sm text-ink-secondary">
+          Registered contribution room, flows, and total P&amp;L.
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium text-ink-primary transition hover:bg-surface-subtle"
+            className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink-primary transition hover:bg-surface-subtle"
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
             Import Contributions
@@ -228,9 +222,9 @@ export const InvestmentsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openAddTxModal('contribution')}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
           >
-            <Plus className="h-4 w-4" /> Log Contribution / Withdrawal
+            <Plus className="h-4 w-4" /> Log Flow
           </button>
         </div>
       </div>
@@ -247,13 +241,12 @@ export const InvestmentsPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-ink-primary">
-              Current Remaining Allocation Room ({currentYear})
+              Remaining Allocation Room ({currentYear})
             </h3>
             <p className="text-xs text-ink-secondary">
-              Aggregated across all years per CRA rules: TFSA withdrawals restore next calendar
-              year; FHSA carry-forward caps at {formatCAD(FHSA_MAX_CARRY_FORWARD, { whole: true })}
-              /yr &amp; {formatCAD(FHSA_LIFETIME_LIMIT, { whole: true })} lifetime; RRSP &amp; FHSA
-              withdrawals never restore room.
+              TFSA withdrawals restore next year · FHSA caps at{' '}
+              {formatCAD(FHSA_MAX_CARRY_FORWARD, { whole: true })}/yr &amp;{' '}
+              {formatCAD(FHSA_LIFETIME_LIMIT, { whole: true })} lifetime
             </p>
           </div>
         </div>

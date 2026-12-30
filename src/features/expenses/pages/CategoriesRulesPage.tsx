@@ -178,13 +178,9 @@ export const CategoriesRulesPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header & Section Switch */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-ink-primary">Categories &amp; Merchant Rules</h2>
-          <p className="text-xs text-ink-secondary">
-            Customize flat spending categories and manage auto-learned rules (used first during
-            imports and as few-shot hints for Local AI).
-          </p>
-        </div>
+        <p className="text-xs text-ink-secondary">
+          Manage spending categories, learned merchant rules, and card/source labels.
+        </p>
 
         <div className="inline-flex rounded-xl border border-border-subtle bg-surface p-1 text-xs">
           <button

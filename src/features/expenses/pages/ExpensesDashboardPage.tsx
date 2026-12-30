@@ -399,11 +399,9 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
           <h2 className="mt-4 text-xl font-bold text-ink-primary">
             Start Tracking Your Expenses Privately
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-ink-secondary">
-            Drop CSV or PDF statements from any Canadian bank or credit card. VaultLedger uses a
-            local on-device vision model (12 GB GPU-ready) to read inconsistent layouts and PDF
-            category icons, learns your merchant preferences, and encrypts everything inside your
-            zero-knowledge vault.
+          <p className="mx-auto mt-2 max-w-lg text-sm text-ink-secondary">
+            Import CSV or PDF statements from any bank or credit card to track spending, trends,
+            year-over-year changes, and recurring bills — encrypted inside your vault.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
@@ -591,7 +589,7 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
                 {formatCAD(kpis.totalRefunds)})
               </span>
             ) : (
-              'No refunds netted in period'
+              'No refunds in period'
             )}
           </p>
         </div>
@@ -616,7 +614,7 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-ink-primary">Spending by Category</h3>
-              <p className="text-xs text-ink-muted">Click any category to inspect transactions</p>
+              <p className="text-xs text-ink-muted">Click a category to filter transactions</p>
             </div>
             <Badge variant="slate">{positiveBreakdown.length} categories</Badge>
           </div>
@@ -688,9 +686,7 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
         <div className="rounded-2xl border border-border-subtle bg-surface p-5 xl:col-span-7">
           <div>
             <h3 className="text-sm font-semibold text-ink-primary">Monthly Spending Trend</h3>
-            <p className="text-xs text-ink-muted">
-              Net monthly outflow by category (refunds netted automatically)
-            </p>
+            <p className="text-xs text-ink-muted">Monthly net spend by category</p>
           </div>
 
           <div className="mt-4 h-72 w-full">
@@ -944,10 +940,10 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-secondary">
                       <span>
                         {yoyChartMode === 'monthly'
-                          ? 'Month-by-month net spending overlay (Jan–Dec)'
+                          ? 'Monthly comparison (Jan–Dec)'
                           : yoyChartMode === 'cumulative'
-                            ? 'Cumulative Jan–Dec spending pace'
-                            : 'Annual net spending & monthly pace across all years'}
+                            ? 'Cumulative Jan–Dec pace'
+                            : 'Annual spend by category'}
                       </span>
                       {yoyChartMode !== 'annual' && (
                         <div className="flex items-center gap-3">

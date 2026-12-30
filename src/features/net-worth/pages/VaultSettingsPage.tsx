@@ -142,14 +142,6 @@ export const VaultSettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-ink-primary">Vault, Security &amp; Sync</h2>
-        <p className="mt-0.5 text-sm text-ink-secondary">
-          Manage your Google Drive encrypted sync, master passphrase, rolling backups, and CSV
-          portability.
-        </p>
-      </div>
-
       {statusMsg && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -179,15 +171,15 @@ export const VaultSettingsPage: React.FC = () => {
                 {storageMode === 'google-drive'
                   ? 'Google Drive Encrypted Sync'
                   : storageMode === 'local'
-                    ? 'Local Browser Encrypted Vault'
-                    : 'Demo Sandbox Mode'}
+                    ? 'Local Encrypted Vault'
+                    : 'Demo Sandbox'}
               </h3>
               <p className="text-xs text-ink-secondary">
                 {storageMode === 'google-drive'
-                  ? `Signed in as ${userProfile?.email ?? 'Google User'} · FinancialTracker/vault.enc.json`
+                  ? `${userProfile?.email ?? 'Google User'} · FinancialTracker/vault.enc.json`
                   : storageMode === 'local'
-                    ? 'Encrypted with AES-256-GCM inside IndexedDB'
-                    : 'In-memory sandbox — changes are not persisted'}
+                    ? 'AES-256-GCM encrypted in IndexedDB'
+                    : 'In-memory sample data — changes are not saved'}
               </p>
               {lastSyncedAt && (
                 <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
@@ -228,8 +220,8 @@ export const VaultSettingsPage: React.FC = () => {
               Upgrade to Google Drive Sync
             </p>
             <p className="text-xs text-ink-secondary">
-              Move your existing encrypted vault (with all accounts, snapshots, and same passphrase)
-              to <code>FinancialTracker/vault.enc.json</code> in your Google Drive.
+              Move your encrypted vault (preserving all data and your master passphrase) to{' '}
+              <code>FinancialTracker/vault.enc.json</code> in Google Drive.
             </p>
             <div className="flex flex-wrap gap-2">
               <input
@@ -285,7 +277,7 @@ export const VaultSettingsPage: React.FC = () => {
               Export Transactions CSV
             </span>
             <span className="mt-0.5 text-xs text-ink-secondary">
-              All expense transactions &amp; categories
+              All expense transactions
             </span>
           </button>
 
@@ -300,7 +292,7 @@ export const VaultSettingsPage: React.FC = () => {
               Export Balances CSV
             </span>
             <span className="mt-0.5 text-xs text-ink-secondary">
-              Download wide-format spreadsheet
+              Daily balance history
             </span>
           </button>
 
@@ -315,7 +307,7 @@ export const VaultSettingsPage: React.FC = () => {
               Export Investment Flows
             </span>
             <span className="mt-0.5 text-xs text-ink-secondary">
-              All contributions &amp; withdrawals CSV
+              Contributions &amp; withdrawals
             </span>
           </button>
 
@@ -330,7 +322,7 @@ export const VaultSettingsPage: React.FC = () => {
               Download .enc.json
             </span>
             <span className="mt-0.5 text-xs text-ink-secondary">
-              Encrypted vault backup file
+              Encrypted vault backup
             </span>
           </button>
         </div>

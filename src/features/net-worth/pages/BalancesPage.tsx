@@ -153,12 +153,12 @@ export const BalancesPage: React.FC = () => {
     },
     {
       category: 'other_asset',
-      title: 'Other Assets (Insurance Cash Value, Loans Lent Out)',
+      title: 'Other Assets',
       items: formAccounts.filter((a) => a.category === 'other_asset'),
     },
     {
       category: 'liability',
-      title: 'Liabilities / Debt (Subtracted from Net Worth)',
+      title: 'Liabilities',
       items: formAccounts.filter((a) => a.category === 'liability'),
     },
   ];
@@ -168,21 +168,14 @@ export const BalancesPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-ink-primary">Daily Account Balances</h2>
-          <p className="mt-0.5 text-sm text-ink-secondary">
-            Record account balances for any date. Tip: type equations like{' '}
-            <code className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-emerald-400">
-              100+200+300
-            </code>{' '}
-            in any balance box.
-          </p>
-        </div>
+        <p className="text-sm text-ink-secondary">
+          Record account balances for any date.
+        </p>
 
         <button
           type="button"
           onClick={() => setImportModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium text-ink-primary transition hover:bg-surface-subtle"
+          className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-xs font-medium text-ink-primary transition hover:bg-surface-subtle"
         >
           <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
           Import CSV History
@@ -242,7 +235,7 @@ export const BalancesPage: React.FC = () => {
               </button>
             )}
             <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
-              <Calculator className="h-3.5 w-3.5" /> Equations supported
+              <Calculator className="h-3.5 w-3.5" /> Equations supported (e.g. 100+200)
             </span>
           </div>
         </div>
@@ -306,11 +299,7 @@ export const BalancesPage: React.FC = () => {
                           value={draftBalances[acc.id] ?? null}
                           allowEmpty
                           preventEnterSubmit
-                          placeholder={
-                            prevVal !== undefined
-                              ? `${prevVal} or equation like 100+200+300`
-                              : '0.00 or 100+200+300'
-                          }
+                          placeholder={prevVal !== undefined ? String(prevVal) : '0.00'}
                           onChange={(val) =>
                             setDraftBalances((prev) => ({
                               ...prev,

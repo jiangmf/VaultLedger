@@ -547,8 +547,8 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
       open={open}
       onClose={step === 'processing' ? undefined : onClose}
       hideCloseButton={step === 'processing'}
-      title="Import Bank & Credit Card Statements"
-      subtitle="Upload CSV or PDF statements from any institution — parsed locally, reviewed before saving."
+      title="Import Statements"
+      subtitle="Upload CSV or PDF statements — parsed locally and reviewed before saving."
       maxWidthClass="max-w-6xl"
     >
       {/* Step indicator */}
@@ -589,7 +589,10 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
           {aiReady ? (
             <Badge variant="emerald">
               <Cpu className="h-3 w-3" /> Local AI Ready (
-              {aiStatus?.manifest?.modelDisplayName.split(' ')[0] ?? 'Qwen3-VL-4B'})
+              {aiStatus?.manifest?.modelDisplayName.split(' ')[0] ??
+                aiStatus?.preset?.displayName.split(' ')[0] ??
+                'Local AI'}
+              )
             </Badge>
           ) : (
             <div className="flex items-center gap-2">
@@ -639,8 +642,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               Drop one or more CSV / PDF statements here, or click to browse
             </p>
             <p className="mt-1 text-xs text-ink-secondary">
-              Handles inconsistent headers, headerless bank CSVs, and PDF statements with category
-              icons. Raw files never leave your device.
+              Supports bank CSVs and PDF statements. Files are processed locally and never uploaded.
             </p>
             <input
               ref={fileInputRef}
@@ -716,10 +718,10 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 <span>
-                  PDF statements use our local{' '}
-                  <strong>{aiStatus?.preset.displayName ?? 'Qwen3-VL-4B'}</strong> vision model to
-                  extract tables and category icons accurately. Run the one-click setup in{' '}
-                  <strong>System → Local AI Runtime</strong> first, or upload CSV statements now.
+                  PDF statements use local{' '}
+                  <strong>{aiStatus?.preset.displayName ?? 'Local AI'}</strong> for icon reading and
+                  classification. Set up <strong>Local AI Runtime</strong> first, or upload CSVs
+                  now.
                 </span>
               </div>
               {onOpenLocalAiSetup && (
@@ -748,10 +750,9 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               <span>
                 Use{' '}
                 <strong>
-                  Local AI ({aiStatus?.manifest?.modelDisplayName ?? 'Qwen3-VL-4B'})
+                  Local AI ({aiStatus?.manifest?.modelDisplayName ?? aiStatus?.preset.displayName ?? 'Vision'})
                 </strong>{' '}
-                for PDF vision + icon reading and unmatched CSV merchant classification (uncheck for
-                instant rules-only CSV parsing)
+                for PDF icons and unmatched merchants
               </span>
             </label>
           )}
@@ -870,7 +871,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
           <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border-subtle bg-surface-subtle/40 p-3.5">
             <div className="min-w-[220px] flex-1">
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                Card / Institution Label (Standalone)
+                Card / Source Label
               </label>
               <input
                 type="text"
@@ -922,7 +923,13 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
                   </div>
                 );
               })()}
-              <Badge variant="slate">Parser: {activeFile.parserMode}</Badge>
+              <Badge variant="slate">
+                {activeFile.parserMode === 'local-ai-vision'
+                  ? 'Local AI Vision'
+                  : activeFile.parserMode === 'local-ai-csv'
+                    ? 'Local AI CSV'
+                    : 'Rules Only'}
+              </Badge>
               {activeFile.fileType === 'csv' && activeFile.csvMapping && activeFile.rawCsvTable && (
                 <button
                   type="button"

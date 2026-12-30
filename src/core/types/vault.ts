@@ -127,6 +127,171 @@ export interface NetWorthModuleData {
   contributionRooms: ContributionRoomConfig[];
 }
 
+export type ExpenseTransactionType = 'expense' | 'refund';
+
+export type ExpenseClassificationSource =
+  | 'rule'
+  | 'csv_category'
+  | 'pdf_icon'
+  | 'ai_name'
+  | 'keyword'
+  | 'manual';
+
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  color: string;
+  icon?: string;
+  isDefault?: boolean;
+  isArchived?: boolean;
+}
+
+export interface ExpenseTransaction {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** Cleaned merchant display name (e.g., "Loblaws", "Netflix") */
+  merchant: string;
+  /** Original raw statement description preserved for audit & deduplication */
+  rawDescription: string;
+  /** Positive CAD dollar amount (refunds subtract from net spending) */
+  amount: number;
+  type: ExpenseTransactionType;
+  categoryId: string;
+  /** Standalone card/institution label (decoupled from Feature 1 accounts) */
+  sourceLabel: string;
+  note?: string;
+  /** Links to StatementImportBatch.id for one-click batch undo */
+  importBatchId?: string;
+  classificationSource: ExpenseClassificationSource;
+  /** Optional 0..1 confidence from AI or heuristic */
+  confidence?: number;
+  /** True if excluded from spending totals */
+  excluded?: boolean;
+  createdAt: string;
+}
+
+export interface MerchantCategoryRule {
+  id: string;
+  /** Normalized merchant match key (lowercase, noise stripped) */
+  pattern: string;
+  /** Human-readable label shown in the Rules manager */
+  displayPattern: string;
+  matchType: 'exact' | 'contains';
+  categoryId: string;
+  /** Optional clean merchant display name applied when matched */
+  normalizedMerchant?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StatementImportBatch {
+  id: string;
+  fileName: string;
+  fileType: 'csv' | 'pdf';
+  sourceLabel: string;
+  parserMode: 'local-ai-vision' | 'local-ai-csv' | 'rules-only';
+  importedAt: string;
+  importedCount: number;
+  skippedCount: number;
+}
+
+export interface ExpenseModuleData {
+  categories: ExpenseCategory[];
+  transactions: ExpenseTransaction[];
+  merchantRules: MerchantCategoryRule[];
+  importBatches: StatementImportBatch[];
+}
+
+export const UNCATEGORIZED_CATEGORY_ID = 'cat_uncategorized';
+
+export const DEFAULT_EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  { id: 'cat_groceries', name: 'Groceries', color: '#10b981', icon: 'shopping-cart', isDefault: true },
+  { id: 'cat_dining', name: 'Restaurants', color: '#f59e0b', icon: 'utensils', isDefault: true },
+  { id: 'cat_housing', name: 'Housing & Rent', color: '#6366f1', icon: 'home', isDefault: true },
+  { id: 'cat_utilities', name: 'Utilities & Telecom', color: '#38bdf8', icon: 'zap', isDefault: true },
+  { id: 'cat_transit', name: 'Transit & Gas', color: '#14b8a6', icon: 'car', isDefault: true },
+  { id: 'cat_shopping', name: 'Shopping', color: '#ec4899', icon: 'shopping-bag', isDefault: true },
+  { id: 'cat_entertainment', name: 'Entertainment', color: '#a855f7', icon: 'tv', isDefault: true },
+  { id: 'cat_subscriptions', name: 'Subscriptions', color: '#c084fc', icon: 'repeat', isDefault: true },
+  { id: 'cat_travel', name: 'Travel', color: '#0ea5e9', icon: 'plane', isDefault: true },
+  { id: 'cat_health', name: 'Health & Fitness', color: '#22c55e', icon: 'heart', isDefault: true },
+  { id: 'cat_education', name: 'Education & Work', color: '#8b5cf6', icon: 'briefcase', isDefault: true },
+  { id: 'cat_gifts', name: 'Gifts & Donations', color: '#f97316', icon: 'gift', isDefault: true },
+  { id: 'cat_fees', name: 'Fees & Interest', color: '#ef4444', icon: 'receipt', isDefault: true },
+  { id: UNCATEGORIZED_CATEGORY_ID, name: 'Uncategorized', color: '#64748b', icon: 'tag', isDefault: true },
+];
+
+export function createDefaultExpenseModuleData(): ExpenseModuleData {
+  return {
+    categories: DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c })),
+    transactions: [],
+    merchantRules: [],
+    importBatches: [],
+  };
+}
+
+export function getExpenseModuleData(doc: VaultDocument | null | undefined): ExpenseModuleData {
+  if (!doc?.modules.expenses) {
+    return createDefaultExpenseModuleData();
+  }
+  const existing = doc.modules.expenses;
+  const transactions = existing.transactions ?? [];
+  const merchantRules = existing.merchantRules ?? [];
+
+  let categories = existing.categories.map((c) => {
+    if (c.id === 'cat_dining' && c.name === 'Dining & Coffee') {
+      return { ...c, name: 'Restaurants' };
+    }
+    if (c.id === 'cat_subscriptions' && c.name === 'Subscriptions & Entertainment') {
+      return { ...c, name: 'Subscriptions' };
+    }
+    return c;
+  });
+
+  // Add separate Entertainment category if vault came from the old combined default
+  const hadCombinedSubEnt = existing.categories.some(
+    (c) => c.id === 'cat_subscriptions' && c.name === 'Subscriptions & Entertainment',
+  );
+  if (hadCombinedSubEnt && !categories.some((c) => c.id === 'cat_entertainment')) {
+    const subIdx = categories.findIndex((c) => c.id === 'cat_subscriptions');
+    const entCat: ExpenseCategory = {
+      id: 'cat_entertainment',
+      name: 'Entertainment',
+      color: '#a855f7',
+      icon: 'tv',
+      isDefault: true,
+    };
+    if (subIdx >= 0) {
+      categories = [...categories.slice(0, subIdx), entCat, ...categories.slice(subIdx)];
+    } else {
+      categories = [...categories, entCat];
+    }
+  }
+
+  // Drop unused default Personal Care category cleanly
+  const personalInUse =
+    transactions.some((t) => t.categoryId === 'cat_personal') ||
+    merchantRules.some((r) => r.categoryId === 'cat_personal');
+  if (!personalInUse) {
+    categories = categories.filter((c) => !(c.id === 'cat_personal' && c.name === 'Personal Care'));
+  }
+
+  if (!categories.some((c) => c.id === UNCATEGORIZED_CATEGORY_ID)) {
+    categories = [
+      ...categories,
+      { id: UNCATEGORIZED_CATEGORY_ID, name: 'Uncategorized', color: '#64748b', icon: 'tag', isDefault: true },
+    ];
+  }
+
+  return {
+    categories,
+    transactions,
+    merchantRules,
+    importBatches: existing.importBatches ?? [],
+  };
+}
+
 export interface VaultPreferences {
   autoLockMinutes: number;
 }
@@ -140,6 +305,7 @@ export interface VaultDocument {
   preferences: VaultPreferences;
   modules: {
     netWorth: NetWorthModuleData;
+    expenses?: ExpenseModuleData;
   };
 }
 

@@ -22,14 +22,25 @@ import { LocalIndexedDbAdapter } from '../storage/localIndexedDb';
 import {
   createEmptyVaultDocument,
   generateId,
+  getExpenseModuleData,
+  UNCATEGORIZED_CATEGORY_ID,
   type Account,
   type BalanceSnapshot,
   type ContributionRoomConfig,
+  type ExpenseCategory,
+  type ExpenseModuleData,
+  type ExpenseTransaction,
   type InvestmentSubType,
   type InvestmentTransaction,
+  type MerchantCategoryRule,
+  type StatementImportBatch,
   type VaultDocument,
   type VaultPreferences,
 } from '../types/vault';
+import {
+  matchMerchantRule,
+  normalizeMerchantName,
+} from '../../features/expenses/ingestion/merchantNormalization';
 
 export type VaultLifecycle = 'unauthenticated' | 'needs-setup' | 'locked' | 'unlocked';
 export type SyncState =
@@ -121,6 +132,43 @@ interface VaultStoreState {
 
   upsertContributionRoom: (config: ContributionRoomConfig) => void;
   updatePreferences: (prefs: Partial<VaultPreferences>) => void;
+
+  // Feature 2: Expense Tracker mutations
+  upsertExpenseTransaction: (
+    tx: Omit<ExpenseTransaction, 'id' | 'createdAt'> & { id?: string; createdAt?: string },
+  ) => ExpenseTransaction;
+  deleteExpenseTransaction: (txId: string) => void;
+  bulkUpdateExpenses: (
+    txIds: string[],
+    patch: { categoryId?: string; sourceLabel?: string; excluded?: boolean; delete?: boolean },
+  ) => void;
+  renameExpenseSourceLabel: (
+    oldLabel: string,
+    newLabel: string,
+  ) => { updatedTransactions: number; updatedBatches: number };
+  removeExpenseSourceLabel: (
+    label: string,
+    reassignToLabel?: string,
+  ) => { updatedTransactions: number; updatedBatches: number };
+  commitStatementImportBatch: (params: {
+    batch: Omit<StatementImportBatch, 'id' | 'importedAt'> & { id?: string; importedAt?: string };
+    transactions: Array<Omit<ExpenseTransaction, 'id' | 'createdAt' | 'importBatchId'>>;
+    newRules?: Array<Omit<MerchantCategoryRule, 'id' | 'createdAt' | 'updatedAt'>>;
+  }) => { batch: StatementImportBatch; importedCount: number };
+  deleteImportBatch: (batchId: string) => { removedTransactions: number };
+  upsertExpenseCategory: (
+    category: Omit<ExpenseCategory, 'id'> & { id?: string },
+  ) => ExpenseCategory;
+  deleteExpenseCategory: (categoryId: string, reassignToCategoryId: string) => void;
+  upsertMerchantRule: (
+    rule: Omit<MerchantCategoryRule, 'id' | 'createdAt' | 'updatedAt'> & {
+      id?: string;
+      createdAt?: string;
+    },
+    applyToExisting?: boolean,
+  ) => { rule: MerchantCategoryRule; updatedTransactions: number };
+  deleteMerchantRule: (ruleId: string) => void;
+  reapplyAllMerchantRules: (onlyUncategorized?: boolean) => number;
 }
 
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -911,6 +959,485 @@ export const useVaultStore = create<VaultStoreState>((set, get) => {
           ...prefs,
         },
       }));
+    },
+
+    upsertExpenseTransaction: (input) => {
+      const now = new Date().toISOString();
+      const tx: ExpenseTransaction = {
+        id: input.id ?? generateId('exp'),
+        date: input.date,
+        merchant: input.merchant.trim() || 'Unknown Merchant',
+        rawDescription: input.rawDescription.trim() || input.merchant.trim() || 'Unknown Merchant',
+        amount: Math.round(Math.abs(input.amount) * 100) / 100,
+        type: input.type,
+        categoryId: input.categoryId || UNCATEGORIZED_CATEGORY_ID,
+        sourceLabel: input.sourceLabel.trim() || 'Manual Entry',
+        note: input.note?.trim() || undefined,
+        importBatchId: input.importBatchId,
+        classificationSource: input.classificationSource,
+        confidence: input.confidence,
+        excluded: input.excluded ? true : undefined,
+        createdAt: input.createdAt ?? now,
+      };
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const exists = exp.transactions.some((t) => t.id === tx.id);
+        const nextTransactions = (
+          exists ? exp.transactions.map((t) => (t.id === tx.id ? tx : t)) : [...exp.transactions, tx]
+        ).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: nextTransactions,
+            },
+          },
+        };
+      });
+
+      return tx;
+    },
+
+    deleteExpenseTransaction: (txId: string) => {
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: exp.transactions.filter((t) => t.id !== txId),
+            },
+          },
+        };
+      });
+    },
+
+    bulkUpdateExpenses: (txIds, patch) => {
+      if (txIds.length === 0) return;
+      const idSet = new Set(txIds);
+      const trimmedSource =
+        patch.sourceLabel !== undefined ? patch.sourceLabel.trim() : undefined;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        let nextTransactions: ExpenseTransaction[];
+
+        if (patch.delete) {
+          nextTransactions = exp.transactions.filter((t) => !idSet.has(t.id));
+        } else {
+          nextTransactions = exp.transactions.map((t) => {
+            if (!idSet.has(t.id)) return t;
+            return {
+              ...t,
+              ...(patch.categoryId !== undefined
+                ? { categoryId: patch.categoryId, classificationSource: 'manual' as const }
+                : {}),
+              ...(trimmedSource ? { sourceLabel: trimmedSource } : {}),
+              ...(patch.excluded !== undefined
+                ? { excluded: patch.excluded ? true : undefined }
+                : {}),
+            };
+          });
+        }
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: nextTransactions,
+            },
+          },
+        };
+      });
+    },
+
+    renameExpenseSourceLabel: (oldLabel, newLabel) => {
+      const from = oldLabel.trim();
+      const to = newLabel.trim();
+      if (!from || !to || from === to) {
+        return { updatedTransactions: 0, updatedBatches: 0 };
+      }
+
+      let updatedTransactions = 0;
+      let updatedBatches = 0;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const nextTransactions = exp.transactions.map((tx) => {
+          if (tx.sourceLabel !== from) return tx;
+          updatedTransactions += 1;
+          return { ...tx, sourceLabel: to };
+        });
+        const nextBatches = exp.importBatches.map((batch) => {
+          if (batch.sourceLabel !== from) return batch;
+          updatedBatches += 1;
+          return { ...batch, sourceLabel: to };
+        });
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: nextTransactions,
+              importBatches: nextBatches,
+            },
+          },
+        };
+      });
+
+      return { updatedTransactions, updatedBatches };
+    },
+
+    removeExpenseSourceLabel: (label, reassignToLabel = '') => {
+      const target = label.trim();
+      const replacement = reassignToLabel.trim();
+      if (!target || target === replacement) {
+        return { updatedTransactions: 0, updatedBatches: 0 };
+      }
+
+      let updatedTransactions = 0;
+      let updatedBatches = 0;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const nextTransactions = exp.transactions.map((tx) => {
+          if (tx.sourceLabel !== target) return tx;
+          updatedTransactions += 1;
+          return { ...tx, sourceLabel: replacement };
+        });
+        const nextBatches = exp.importBatches.map((batch) => {
+          if (batch.sourceLabel !== target) return batch;
+          updatedBatches += 1;
+          return { ...batch, sourceLabel: replacement };
+        });
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: nextTransactions,
+              importBatches: nextBatches,
+            },
+          },
+        };
+      });
+
+      return { updatedTransactions, updatedBatches };
+    },
+
+    commitStatementImportBatch: ({ batch: batchInput, transactions, newRules = [] }) => {
+      const now = new Date().toISOString();
+      const batchId = batchInput.id ?? generateId('batch');
+      const batch: StatementImportBatch = {
+        id: batchId,
+        fileName: batchInput.fileName,
+        fileType: batchInput.fileType,
+        sourceLabel: batchInput.sourceLabel.trim() || 'Statement',
+        parserMode: batchInput.parserMode,
+        importedAt: batchInput.importedAt ?? now,
+        importedCount: transactions.length,
+        skippedCount: batchInput.skippedCount,
+      };
+
+      const createdTransactions: ExpenseTransaction[] = transactions.map((item) => ({
+        id: generateId('exp'),
+        date: item.date,
+        merchant: item.merchant.trim() || 'Unknown Merchant',
+        rawDescription: item.rawDescription.trim() || item.merchant.trim() || 'Unknown Merchant',
+        amount: Math.round(Math.abs(item.amount) * 100) / 100,
+        type: item.type,
+        categoryId: item.categoryId || UNCATEGORIZED_CATEGORY_ID,
+        sourceLabel: item.sourceLabel.trim() || batch.sourceLabel,
+        note: item.note?.trim() || undefined,
+        importBatchId: batchId,
+        classificationSource: item.classificationSource,
+        confidence: item.confidence,
+        excluded: item.excluded ? true : undefined,
+        createdAt: now,
+      }));
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const mergedRules = [...exp.merchantRules];
+
+        for (const r of newRules) {
+          const pattern = normalizeMerchantName(r.pattern || r.displayPattern);
+          if (!pattern) continue;
+          const existingIdx = mergedRules.findIndex(
+            (er) => er.pattern === pattern && er.matchType === r.matchType,
+          );
+          if (existingIdx >= 0) {
+            mergedRules[existingIdx] = {
+              ...mergedRules[existingIdx],
+              categoryId: r.categoryId,
+              displayPattern: r.displayPattern || mergedRules[existingIdx].displayPattern,
+              normalizedMerchant: r.normalizedMerchant ?? mergedRules[existingIdx].normalizedMerchant,
+              updatedAt: now,
+            };
+          } else {
+            mergedRules.push({
+              id: generateId('rule'),
+              pattern,
+              displayPattern: r.displayPattern.trim() || pattern,
+              matchType: r.matchType,
+              categoryId: r.categoryId,
+              normalizedMerchant: r.normalizedMerchant?.trim() || undefined,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+        }
+
+        const nextTransactions = [...exp.transactions, ...createdTransactions].sort(
+          (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+        );
+        const nextBatches = [batch, ...exp.importBatches];
+
+        const nextExpenses: ExpenseModuleData = {
+          ...exp,
+          transactions: nextTransactions,
+          merchantRules: mergedRules,
+          importBatches: nextBatches,
+        };
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: nextExpenses,
+          },
+        };
+      });
+
+      return { batch, importedCount: createdTransactions.length };
+    },
+
+    deleteImportBatch: (batchId: string) => {
+      let removedTransactions = 0;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const kept = exp.transactions.filter((t) => {
+          if (t.importBatchId === batchId) {
+            removedTransactions += 1;
+            return false;
+          }
+          return true;
+        });
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: kept,
+              importBatches: exp.importBatches.filter((b) => b.id !== batchId),
+            },
+          },
+        };
+      });
+
+      return { removedTransactions };
+    },
+
+    upsertExpenseCategory: (input) => {
+      const category: ExpenseCategory = {
+        id: input.id ?? generateId('cat'),
+        name: input.name.trim(),
+        color: input.color,
+        icon: input.icon,
+        isDefault: input.isDefault,
+        isArchived: input.isArchived,
+      };
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const exists = exp.categories.some((c) => c.id === category.id);
+        const nextCategories = exists
+          ? exp.categories.map((c) => (c.id === category.id ? category : c))
+          : [...exp.categories, category];
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              categories: nextCategories,
+            },
+          },
+        };
+      });
+
+      return category;
+    },
+
+    deleteExpenseCategory: (categoryId: string, reassignToCategoryId: string) => {
+      if (categoryId === UNCATEGORIZED_CATEGORY_ID) return;
+      const targetId =
+        reassignToCategoryId && reassignToCategoryId !== categoryId
+          ? reassignToCategoryId
+          : UNCATEGORIZED_CATEGORY_ID;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              categories: exp.categories.filter((c) => c.id !== categoryId),
+              transactions: exp.transactions.map((t) =>
+                t.categoryId === categoryId ? { ...t, categoryId: targetId } : t,
+              ),
+              merchantRules: exp.merchantRules.map((r) =>
+                r.categoryId === categoryId ? { ...r, categoryId: targetId } : r,
+              ),
+            },
+          },
+        };
+      });
+    },
+
+    upsertMerchantRule: (input, applyToExisting = false) => {
+      const now = new Date().toISOString();
+      const pattern = normalizeMerchantName(input.pattern || input.displayPattern);
+      let savedRule: MerchantCategoryRule = {
+        id: input.id ?? generateId('rule'),
+        pattern: pattern || input.displayPattern.trim().toLowerCase(),
+        displayPattern: input.displayPattern.trim() || pattern,
+        matchType: input.matchType,
+        categoryId: input.categoryId,
+        normalizedMerchant: input.normalizedMerchant?.trim() || undefined,
+        createdAt: input.createdAt ?? now,
+        updatedAt: now,
+      };
+      let updatedTransactions = 0;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const existingByIdOrPattern = exp.merchantRules.find(
+          (r) =>
+            r.id === savedRule.id ||
+            (r.pattern === savedRule.pattern && r.matchType === savedRule.matchType),
+        );
+
+        if (existingByIdOrPattern) {
+          savedRule = {
+            ...savedRule,
+            id: existingByIdOrPattern.id,
+            createdAt: existingByIdOrPattern.createdAt,
+          };
+        }
+
+        const nextRules = existingByIdOrPattern
+          ? exp.merchantRules.map((r) => (r.id === savedRule.id ? savedRule : r))
+          : [...exp.merchantRules, savedRule];
+
+        let nextTransactions = exp.transactions;
+        if (applyToExisting) {
+          nextTransactions = exp.transactions.map((tx) => {
+            const matched = matchMerchantRule(tx.rawDescription, tx.merchant, [savedRule]);
+            if (!matched) return tx;
+            if (
+              tx.categoryId === savedRule.categoryId &&
+              (!savedRule.normalizedMerchant || tx.merchant === savedRule.normalizedMerchant)
+            ) {
+              return tx;
+            }
+            updatedTransactions += 1;
+            return {
+              ...tx,
+              categoryId: savedRule.categoryId,
+              merchant: savedRule.normalizedMerchant || tx.merchant,
+              classificationSource: 'rule' as const,
+            };
+          });
+        }
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              merchantRules: nextRules,
+              transactions: nextTransactions,
+            },
+          },
+        };
+      });
+
+      return { rule: savedRule, updatedTransactions };
+    },
+
+    deleteMerchantRule: (ruleId: string) => {
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              merchantRules: exp.merchantRules.filter((r) => r.id !== ruleId),
+            },
+          },
+        };
+      });
+    },
+
+    reapplyAllMerchantRules: (onlyUncategorized = false) => {
+      let updatedCount = 0;
+
+      mutateDocument((doc) => {
+        const exp = getExpenseModuleData(doc);
+        const nextTransactions = exp.transactions.map((tx) => {
+          if (onlyUncategorized && tx.categoryId !== UNCATEGORIZED_CATEGORY_ID) {
+            return tx;
+          }
+          const matched = matchMerchantRule(tx.rawDescription, tx.merchant, exp.merchantRules);
+          if (!matched) return tx;
+          const nextMerchant = matched.normalizedMerchant || tx.merchant;
+          if (tx.categoryId === matched.categoryId && tx.merchant === nextMerchant) {
+            return tx;
+          }
+          updatedCount += 1;
+          return {
+            ...tx,
+            categoryId: matched.categoryId,
+            merchant: nextMerchant,
+            classificationSource: 'rule' as const,
+          };
+        });
+
+        return {
+          ...doc,
+          modules: {
+            ...doc.modules,
+            expenses: {
+              ...exp,
+              transactions: nextTransactions,
+            },
+          },
+        };
+      });
+
+      return updatedCount;
     },
   };
 });

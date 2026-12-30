@@ -1,5 +1,5 @@
 import type { EncryptedVaultEnvelope } from '../crypto/envelope';
-import { SUBTYPE_LABELS, type VaultDocument } from '../types/vault';
+import { getExpenseModuleData, SUBTYPE_LABELS, type VaultDocument } from '../types/vault';
 import { todayIsoDate, triggerTextDownload } from './format';
 
 function csvEscape(value: string | number | undefined | null): string {
@@ -78,6 +78,47 @@ export function exportInvestmentTransactionsCsv(doc: VaultDocument): void {
 
   triggerTextDownload(
     `vaultledger-investment-flows-${todayIsoDate()}.csv`,
+    [header, ...lines].join('\n'),
+    'text/csv;charset=utf-8',
+  );
+}
+
+export function exportExpenseTransactionsCsv(doc: VaultDocument): void {
+  const { categories, transactions } = getExpenseModuleData(doc);
+  const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
+
+  const header = [
+    'Date',
+    'Merchant',
+    'Raw Description',
+    'Category',
+    'Type',
+    'Amount (CAD)',
+    'Source',
+    'Classification',
+    'Excluded',
+    'Note',
+  ].join(',');
+
+  const lines = [...transactions]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((tx) =>
+      [
+        tx.date,
+        csvEscape(tx.merchant),
+        csvEscape(tx.rawDescription),
+        csvEscape(categoryNameById.get(tx.categoryId) ?? 'Uncategorized'),
+        tx.type,
+        tx.amount.toFixed(2),
+        csvEscape(tx.sourceLabel),
+        tx.classificationSource,
+        tx.excluded ? 'Yes' : 'No',
+        csvEscape(tx.note ?? ''),
+      ].join(','),
+    );
+
+  triggerTextDownload(
+    `vaultledger-expenses-${todayIsoDate()}.csv`,
     [header, ...lines].join('\n'),
     'text/csv;charset=utf-8',
   );

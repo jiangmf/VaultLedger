@@ -4,6 +4,7 @@ const {
   refreshGoogleAccessToken,
   signInWithGoogleLoopback,
 } = require('./googleOAuth.cjs');
+const localAi = require('./localAi.cjs');
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 let mainWindow = null;
@@ -136,6 +137,37 @@ ipcMain.handle('vault:open-external', async (_event, url) => {
   if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
     await shell.openExternal(url);
   }
+});
+
+// Self-contained Local AI (llama.cpp) IPC handlers
+localAi.setBroadcaster((channel, payload) => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+});
+
+ipcMain.handle('vault:local-ai-status', async () => localAi.getStatus());
+ipcMain.handle('vault:local-ai-update-settings', async (_event, settings) =>
+  localAi.updateSettings(settings || {}),
+);
+ipcMain.handle('vault:local-ai-install', async (_event, options) =>
+  localAi.installRuntime(options || {}),
+);
+ipcMain.handle('vault:local-ai-cancel-install', async () => localAi.cancelInstall());
+ipcMain.handle('vault:local-ai-start', async () => {
+  await localAi.ensureServerRunning();
+  return localAi.getStatus();
+});
+ipcMain.handle('vault:local-ai-stop', async () => {
+  await localAi.stopServer();
+  return localAi.getStatus();
+});
+ipcMain.handle('vault:local-ai-test', async () => localAi.testModel());
+ipcMain.handle('vault:local-ai-uninstall', async () => localAi.uninstallRuntime());
+ipcMain.handle('vault:local-ai-chat', async (_event, req) => localAi.chatCompletion(req));
+
+app.on('before-quit', () => {
+  localAi.shutdownLocalAi();
 });
 
 app.whenReady().then(() => {

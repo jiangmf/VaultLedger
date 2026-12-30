@@ -5,24 +5,36 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
+  Cpu,
   HardDrive,
-  Layers,
   LayoutDashboard,
+  ListFilter,
   Loader2,
   Lock,
   Menu,
   Moon,
   PieChart,
   Play,
+  Receipt,
   RefreshCw,
   Shield,
   Sun,
+  Tags,
   Wallet,
   X,
 } from 'lucide-react';
 import { useVaultStore } from '../../core/store/useVaultStore';
 
-export type NavTab = 'dashboard' | 'balances' | 'accounts' | 'investments' | 'settings';
+export type NavTab =
+  | 'dashboard'
+  | 'balances'
+  | 'accounts'
+  | 'investments'
+  | 'expenses-dashboard'
+  | 'expenses-transactions'
+  | 'expenses-categories'
+  | 'system-ai'
+  | 'settings';
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -30,13 +42,39 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'balances', label: 'Daily Balances', icon: CalendarPlus },
-  { id: 'accounts', label: 'Accounts', icon: Wallet },
-  { id: 'investments', label: 'Investments & Room', icon: PieChart },
-  { id: 'settings', label: 'Vault & Sync', icon: Shield },
+interface NavSection {
+  title: string;
+  items: { id: NavTab; label: string; icon: React.FC<{ className?: string }> }[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Net Worth',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'balances', label: 'Daily Balances', icon: CalendarPlus },
+      { id: 'accounts', label: 'Accounts', icon: Wallet },
+      { id: 'investments', label: 'Investments & Room', icon: PieChart },
+    ],
+  },
+  {
+    title: 'Expenses',
+    items: [
+      { id: 'expenses-dashboard', label: 'Spending Dashboard', icon: Receipt },
+      { id: 'expenses-transactions', label: 'Transactions', icon: ListFilter },
+      { id: 'expenses-categories', label: 'Categories & Rules', icon: Tags },
+    ],
+  },
+  {
+    title: 'System',
+    items: [
+      { id: 'system-ai', label: 'Local AI Runtime', icon: Cpu },
+      { id: 'settings', label: 'Vault & Sync', icon: Shield },
+    ],
+  },
 ];
+
+const ALL_NAV_ITEMS = NAV_SECTIONS.flatMap((s) => s.items);
 
 export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, children }) => {
   const {
@@ -184,45 +222,38 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, chil
         </button>
       </div>
 
-      <div className="px-3 pb-2">
-        <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-          Feature 1 · Net Worth
-        </p>
-      </div>
-
-      <nav className="flex-1 space-y-1 px-3">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                onTabChange(item.id);
-                setMobileMenuOpen(false);
-              }}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                active
-                  ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25'
-                  : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </button>
-          );
-        })}
-
-        <div className="mt-6 px-3 pt-4 border-t border-border-subtle">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-            <Layers className="h-3.5 w-3.5" />
-            Future Modules
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.title}>
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              {section.title}
+            </p>
+            <div className="space-y-1">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      onTabChange(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                      active
+                        ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25'
+                        : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink-primary'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
-            Schema &amp; navigation ready for upcoming modules (Cashflow, Dividends, Goals).
-          </p>
-        </div>
+        ))}
       </nav>
 
       {/* Storage status footer */}
@@ -290,7 +321,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, chil
               <Menu className="h-5 w-5" />
             </button>
             <h1 className="text-base font-semibold text-ink-primary sm:text-lg">
-              {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
+              {ALL_NAV_ITEMS.find((n) => n.id === activeTab)?.label}
             </h1>
           </div>
 

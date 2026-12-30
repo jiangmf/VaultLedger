@@ -1,3 +1,4 @@
+import type { LocalAiBridge } from '../ai/localAiClient';
 import { isEncryptedVaultEnvelope, type EncryptedVaultEnvelope } from '../crypto/envelope';
 import {
   StorageAuthExpiredError,
@@ -47,6 +48,7 @@ interface VaultElectronBridge {
     expiresIn: number;
   }>;
   openExternal: (url: string) => Promise<void>;
+  localAi?: LocalAiBridge;
 }
 
 interface GoogleTokenResponse {

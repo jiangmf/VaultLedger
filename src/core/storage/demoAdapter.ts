@@ -1,5 +1,10 @@
 import type { EncryptedVaultEnvelope } from '../crypto/envelope';
-import type { VaultDocument } from '../types/vault';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  type ExpenseModuleData,
+  type ExpenseTransaction,
+  type VaultDocument,
+} from '../types/vault';
 import type {
   StorageAdapter,
   StorageBackupInfo,
@@ -457,7 +462,165 @@ export function createDemoVaultDocument(): VaultDocument {
           },
         ],
       },
+      expenses: createDemoExpenseModuleData(),
     },
+  };
+}
+
+function createDemoExpenseModuleData(): ExpenseModuleData {
+  const created = '2026-12-01T18:00:00.000Z';
+  const years = [2025, 2026];
+  const txs: ExpenseTransaction[] = [];
+  let seq = 1;
+
+  const push = (
+    date: string,
+    merchant: string,
+    rawDescription: string,
+    amount: number,
+    categoryId: string,
+    sourceLabel: string,
+    classificationSource: ExpenseTransaction['classificationSource'] = 'ai_name',
+    type: ExpenseTransaction['type'] = 'expense',
+    importBatchId?: string,
+    note?: string,
+  ) => {
+    txs.push({
+      id: `demo_exp_${seq++}`,
+      date,
+      merchant,
+      rawDescription,
+      amount: Math.round(amount * 100) / 100,
+      type,
+      categoryId,
+      sourceLabel,
+      classificationSource,
+      confidence: classificationSource === 'rule' ? 1 : 0.94,
+      importBatchId,
+      note,
+      createdAt: created,
+    });
+  };
+
+  for (const year of years) {
+    const is2026 = year === 2026;
+    const rent = is2026 ? 2150.0 : 2050.0;
+    const groceryFactor = is2026 ? 1.06 : 0.94;
+    const diningFactor = is2026 ? 0.92 : 1.12;
+
+    for (let m = 1; m <= 12; m += 1) {
+      const ym = `${year}-${String(m).padStart(2, '0')}`;
+      const idx = m - 1;
+      const batchId =
+        year === 2026 && m >= 11 ? `demo_batch_${ym}` : undefined;
+
+      // Monthly recurring charges
+      push(`${ym}-01`, 'Rent — Maple Leaf Properties', 'PRE-AUTH RENT MAPLE LEAF PROP', rent, 'cat_housing', 'TD Everyday Checking', 'rule', 'expense', batchId);
+      push(`${ym}-05`, 'Rogers Wireless', 'ROGERS WIRELESS AUTO PAY TORONTO ON', is2026 ? 74.58 : 68.93, 'cat_utilities', 'Amex Cobalt', 'rule', 'expense', batchId);
+      push(`${ym}-08`, 'Spotify', 'SPOTIFY P28394812 TORONTO ON', 12.69, 'cat_subscriptions', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+      push(`${ym}-12`, 'Netflix', 'NETFLIX.COM VANCOUVER BC', 18.99, 'cat_subscriptions', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+      push(`${ym}-15`, 'Beanfield Internet', 'BEANFIELD METROCONNECT TORONTO ON', 56.5, 'cat_utilities', 'TD Cash Back Visa', 'rule', 'expense', batchId);
+      push(`${ym}-18`, 'GoodLife Fitness', 'GOODLIFE FITNESS #104 TORONTO ON', 67.8, 'cat_health', 'TD Cash Back Visa', 'rule', 'expense', batchId);
+      push(`${ym}-22`, 'Toronto Hydro', 'TORONTO HYDRO ELECTRIC SYSTEM', 64 + Math.abs(6 - m) * 5.5, 'cat_utilities', 'TD Everyday Checking', 'rule', 'expense', batchId);
+
+      // Ended 2025 subscription (demonstrates Active vs All recurring detection)
+      if (year === 2025 && m <= 8) {
+        push(`${ym}-10`, 'Cloud Backup Pro', 'CLOUD BACKUP PRO MONTHLY', 14.99, 'cat_subscriptions', 'TD Cash Back Visa', 'rule', 'expense');
+      }
+
+      // Regular groceries
+      push(`${ym}-03`, 'Loblaws', 'LOBLAWS #1024 TORONTO ON', (135 + (idx % 4) * 12) * groceryFactor, 'cat_groceries', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+      push(`${ym}-11`, 'No Frills', 'NO FRILLS #3812 TORONTO ON', (92 + (idx % 3) * 11) * groceryFactor, 'cat_groceries', 'Amex Cobalt', 'rule', 'expense', batchId);
+      push(`${ym}-20`, 'Farm Boy', 'FARM BOY #48 TORONTO ON', (84 + (idx % 2) * 14) * groceryFactor, 'cat_groceries', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+      push(`${ym}-26`, 'Costco Wholesale', 'COSTCO WHOLESALE W1254', (178 + (idx % 3) * 24) * groceryFactor, 'cat_groceries', 'TD Cash Back Visa', 'csv_category', 'expense', batchId);
+
+      // Restaurants
+      push(`${ym}-04`, 'Tim Hortons', 'TIM HORTONS #4421 TORONTO ON', 8.45, 'cat_dining', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+      push(`${ym}-09`, 'Kinka Izakaya', 'SQ *KINKA IZAKAYA TORONTO ON', (76 + (m === 12 && is2026 ? 64 : (idx % 3) * 12)) * diningFactor, 'cat_dining', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+      push(`${ym}-16`, 'Starbucks', 'STARBUCKS COFFEE #1882', 11.25, 'cat_dining', 'Amex Cobalt', 'rule', 'expense', batchId);
+      push(`${ym}-23`, 'Pai Northern Thai', 'TST*PAI NORTHERN THAI TORONTO ON', (64 + (m === 12 && is2026 ? 55 : (idx % 2) * 10)) * diningFactor, 'cat_dining', 'Amex Cobalt', 'ai_name', 'expense', batchId);
+
+      // Transit & Gas
+      push(`${ym}-06`, 'Presto Transit', 'PRESTO AUTOLOAD TORONTO ON', 60.0, 'cat_transit', 'TD Cash Back Visa', 'rule', 'expense', batchId);
+      push(`${ym}-19`, 'Shell', 'SHELL C04218 MISSISSAUGA ON', 62.4 + (idx % 2) * 9, 'cat_transit', 'TD Cash Back Visa', 'csv_category', 'expense', batchId);
+
+      // Shopping & Health
+      const seasonalShopping = m === 11 ? 145 : m === 12 ? 225 : (idx % 4) * 18;
+      push(`${ym}-14`, 'Amazon.ca', 'AMZN MKTP CA*8X21K9', 62 + seasonalShopping, 'cat_shopping', 'Amex Cobalt', 'ai_name', 'expense', batchId);
+      push(`${ym}-24`, 'Shoppers Drug Mart', 'SHOPPERS DRUG MART #0892', 34.8 + (idx % 2) * 12, 'cat_health', 'Amex Cobalt', 'pdf_icon', 'expense', batchId);
+    }
+  }
+
+  // Notable seasonal trips, entertainment, refunds, and 1 uncategorized item for insights
+  push('2025-07-12', 'Air Canada', 'AIR CANADA 0142190011 MONTREAL QC', 610.0, 'cat_travel', 'Amex Cobalt', 'pdf_icon', 'expense');
+  push('2025-07-15', 'Fairmont Hotels', 'FAIRMONT BANFF SPRINGS AB', 780.0, 'cat_travel', 'Amex Cobalt', 'ai_name', 'expense');
+  push('2026-03-14', 'Porter Airlines', 'PORTER AIRLINES TORONTO ON', 540.0, 'cat_travel', 'Amex Cobalt', 'pdf_icon', 'expense');
+  push('2026-08-14', 'Air Canada', 'AIR CANADA 0142198223 MONTREAL QC', 920.5, 'cat_travel', 'Amex Cobalt', 'pdf_icon', 'expense');
+  push('2026-08-18', 'Marriott Hotels', 'MARRIOTT VANCOUVER BC', 845.0, 'cat_travel', 'Amex Cobalt', 'ai_name', 'expense');
+  push('2026-05-22', 'Cineplex Cinemas', 'CINEPLEX YONGE DUNDAS TORONTO ON', 44.5, 'cat_entertainment', 'Amex Cobalt', 'rule', 'expense');
+  push('2026-10-11', 'IKEA', 'IKEA ETOBICOKE ON', 214.7, 'cat_shopping', 'TD Cash Back Visa', 'csv_category', 'expense');
+  push('2026-11-28', 'Amazon.ca', 'AMZN MKTP CA*8X21K9 REFUND', 58.99, 'cat_shopping', 'Amex Cobalt', 'ai_name', 'refund', 'demo_batch_2026-11', 'Returned winter gloves');
+  push('2026-12-10', 'Canoe Restaurant', 'CANOE RESTAURANT TORONTO ON', 192.4, 'cat_dining', 'Amex Cobalt', 'pdf_icon', 'expense', 'demo_batch_2026-12', 'Holiday dinner');
+  push('2026-12-19', 'Indigo Books', 'INDIGO #204 TORONTO ON', 118.65, 'cat_gifts', 'Amex Cobalt', 'pdf_icon', 'expense', 'demo_batch_2026-12');
+  push('2026-12-21', 'Local Artisan Market', 'SQ *HARBOURFRONT POPUP', 45.0, 'cat_uncategorized', 'Amex Cobalt', 'ai_name', 'expense', 'demo_batch_2026-12');
+
+  return {
+    categories: DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c })),
+    transactions: txs.sort((a, b) => b.date.localeCompare(a.date)),
+    merchantRules: [
+      {
+        id: 'demo_rule_1',
+        pattern: 'rogers wireless',
+        displayPattern: 'Rogers Wireless',
+        matchType: 'contains',
+        categoryId: 'cat_utilities',
+        normalizedMerchant: 'Rogers Wireless',
+        createdAt: created,
+        updatedAt: created,
+      },
+      {
+        id: 'demo_rule_2',
+        pattern: 'no frills',
+        displayPattern: 'No Frills',
+        matchType: 'contains',
+        categoryId: 'cat_groceries',
+        normalizedMerchant: 'No Frills',
+        createdAt: created,
+        updatedAt: created,
+      },
+      {
+        id: 'demo_rule_3',
+        pattern: 'goodlife fitness',
+        displayPattern: 'GoodLife Fitness',
+        matchType: 'contains',
+        categoryId: 'cat_health',
+        normalizedMerchant: 'GoodLife Fitness',
+        createdAt: created,
+        updatedAt: created,
+      },
+    ],
+    importBatches: [
+      {
+        id: 'demo_batch_2026-12',
+        fileName: 'Amex-Cobalt-Dec-2026.pdf',
+        fileType: 'pdf',
+        sourceLabel: 'Amex Cobalt',
+        parserMode: 'local-ai-vision',
+        importedAt: '2026-12-27T15:30:00.000Z',
+        importedCount: 20,
+        skippedCount: 1,
+      },
+      {
+        id: 'demo_batch_2026-11',
+        fileName: 'TD-CashBack-Nov-2026.csv',
+        fileType: 'csv',
+        sourceLabel: 'TD Cash Back Visa',
+        parserMode: 'local-ai-csv',
+        importedAt: '2026-12-01T10:15:00.000Z',
+        importedCount: 19,
+        skippedCount: 2,
+      },
+    ],
   };
 }
 

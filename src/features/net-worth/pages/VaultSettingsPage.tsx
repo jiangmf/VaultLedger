@@ -27,10 +27,10 @@ import {
 import { useVaultStore } from '../../../core/store/useVaultStore';
 import {
   downloadEncryptedVault,
+  exportExpenseTransactionsCsv,
   exportInvestmentTransactionsCsv,
   exportSnapshotsWideCsv,
 } from '../../../core/utils/export';
-import { CsvHistoryImportModal } from '../components/CsvHistoryImportModal';
 
 export const VaultSettingsPage: React.FC = () => {
   const {
@@ -56,7 +56,6 @@ export const VaultSettingsPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rotatedRecoveryKey, setRotatedRecoveryKey] = useState<string | null>(null);
-  const [csvImportOpen, setCsvImportOpen] = useState(false);
 
   // Local -> Drive migration state
   const isDesktop = isElectronApp();
@@ -268,24 +267,25 @@ export const VaultSettingsPage: React.FC = () => {
         )}
       </section>
 
-      {/* Data Portability (CSV Import/Export & Encrypted Vault Export) */}
+      {/* Data Portability (CSV Export & Encrypted Vault Export) */}
       <section className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-card space-y-4">
         <div className="flex items-center gap-2">
           <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
-          <h3 className="text-base font-semibold text-ink-primary">Data Import &amp; Export</h3>
+          <h3 className="text-base font-semibold text-ink-primary">Data Export &amp; Backup</h3>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <button
             type="button"
-            onClick={() => setCsvImportOpen(true)}
-            className="flex flex-col items-start rounded-xl border border-border-subtle bg-surface-subtle/40 p-4 text-left transition hover:border-emerald-500/40 hover:bg-surface-subtle"
+            disabled={!vaultDoc}
+            onClick={() => vaultDoc && exportExpenseTransactionsCsv(vaultDoc)}
+            className="flex flex-col items-start rounded-xl border border-border-subtle bg-surface-subtle/40 p-4 text-left transition hover:border-emerald-500/40 hover:bg-surface-subtle disabled:opacity-40"
           >
-            <FileSpreadsheet className="h-5 w-5 text-emerald-400" />
+            <Download className="h-5 w-5 text-emerald-400" />
             <span className="mt-2 text-sm font-semibold text-ink-primary">
-              Import CSV History
+              Export Transactions CSV
             </span>
             <span className="mt-0.5 text-xs text-ink-secondary">
-              Wide format: Date, Account 1, Account 2...
+              All expense transactions &amp; categories
             </span>
           </button>
 
@@ -484,16 +484,6 @@ export const VaultSettingsPage: React.FC = () => {
         recoveryKey={rotatedRecoveryKey}
         vaultId={vaultDoc?.vaultId}
         onAcknowledge={() => setRotatedRecoveryKey(null)}
-      />
-
-      <CsvHistoryImportModal
-        open={csvImportOpen}
-        onClose={() => setCsvImportOpen(false)}
-        onImported={({ added, updated, skipped }) => {
-          setStatusMsg(
-            `CSV history imported: ${added} added, ${updated} updated, ${skipped} skipped.`,
-          );
-        }}
       />
     </div>
   );

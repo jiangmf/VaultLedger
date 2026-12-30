@@ -317,15 +317,15 @@ export const InvestmentsPage: React.FC = () => {
                   </div>
 
                   {/* Breakdown Grid */}
-                  <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs tabular-nums text-ink-secondary">
-                    <div className="flex justify-between">
-                      <span className="text-ink-muted">Carry-in:</span>
+                  <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs tabular-nums text-ink-secondary">
+                    <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-ink-muted">Carry-in</span>
                       <span className="font-mono text-ink-primary">
                         {room.hasConfiguredRoom ? formatCAD(room.carryIn, { whole: true }) : '—'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-ink-muted">Added {currentYear}:</span>
+                    <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-ink-muted">Added</span>
                       <span className="font-mono text-ink-primary">
                         {room.hasConfiguredRoom
                           ? formatCAD(room.newRoomAddedThisYear, { whole: true })
@@ -333,23 +333,23 @@ export const InvestmentsPage: React.FC = () => {
                       </span>
                     </div>
                     {room.accountType === 'tfsa' && room.withdrawalsRestoredThisYear > 0 && (
-                      <div className="col-span-2 flex justify-between">
-                        <span className="text-ink-muted">Prior-yr withdrawals restored:</span>
+                      <div className="col-span-2 flex items-center justify-between gap-2 whitespace-nowrap">
+                        <span className="text-ink-muted">Prior-yr withdrawals restored</span>
                         <span className="font-mono text-sky-400">
                           +{formatCAD(room.withdrawalsRestoredThisYear, { whole: true })}
                         </span>
                       </div>
                     )}
-                    <div className="flex justify-between">
-                      <span className="text-ink-muted">Total avail:</span>
+                    <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-ink-muted">Available</span>
                       <span className="font-mono font-semibold text-ink-primary">
                         {room.totalAvailableRoom !== null
                           ? formatCAD(room.totalAvailableRoom, { whole: true })
                           : '—'}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-ink-muted">Used {currentYear}:</span>
+                    <div className="flex items-center justify-between gap-2 whitespace-nowrap">
+                      <span className="text-ink-muted">Used</span>
                       <span className="font-mono font-semibold text-ink-primary">
                         {formatCAD(room.usedThisYear, { whole: true })}
                       </span>
@@ -413,7 +413,7 @@ export const InvestmentsPage: React.FC = () => {
               ) : (
                 <ChevronRight className="h-4 w-4 text-ink-muted" />
               )}
-              Year-by-Year Room History &amp; Yearly Additions
+              Room History
               <span className="font-normal text-xs text-ink-muted">
                 ({roomSummary.years[0]}–{roomSummary.years[roomSummary.years.length - 1]})
               </span>
@@ -484,22 +484,38 @@ export const InvestmentsPage: React.FC = () => {
             <div className="overflow-x-auto border-t border-border-subtle">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-border-subtle bg-surface-subtle/40 text-ink-muted">
-                  <tr>
+                  <tr className="whitespace-nowrap">
                     <th className="px-4 py-2.5 font-medium">Year</th>
-                    <th className="px-3 py-2.5 text-right font-medium">
+                    <th
+                      className="px-3 py-2.5 text-right font-medium"
+                      title={historyTab === 'fhsa' ? 'Max $8,000 carry-forward' : undefined}
+                    >
                       Carry-In{historyTab === 'fhsa' ? ' (max $8k)' : ''}
                     </th>
-                    <th className="px-3 py-2.5 text-right font-medium">+ New Room Added</th>
+                    <th className="px-3 py-2.5 text-right font-medium">+ New Room</th>
                     {historyTab === 'tfsa' && (
-                      <th className="px-3 py-2.5 text-right font-medium">+ Prior-Yr Withdrawals</th>
+                      <th
+                        className="px-3 py-2.5 text-right font-medium"
+                        title="Prior-year withdrawals restored on Jan 1"
+                      >
+                        + Restored
+                      </th>
                     )}
-                    <th className="px-3 py-2.5 text-right font-medium">Total Available</th>
-                    <th className="px-3 py-2.5 text-right font-medium">
-                      − Contributions{historyTab === 'rrsp' ? ' (Tax Yr)' : ''}
+                    <th className="px-3 py-2.5 text-right font-medium">Available</th>
+                    <th
+                      className="px-3 py-2.5 text-right font-medium"
+                      title={historyTab === 'rrsp' ? 'Attributed by tax year' : undefined}
+                    >
+                      − Contributed
                     </th>
-                    <th className="px-3 py-2.5 text-right font-medium">Remaining Room</th>
+                    <th className="px-3 py-2.5 text-right font-medium">Remaining</th>
                     {historyTab === 'tfsa' && (
-                      <th className="px-3 py-2.5 text-right font-medium">Restores Next Yr</th>
+                      <th
+                        className="px-3 py-2.5 text-right font-medium"
+                        title="Withdrawals restoring Jan 1 next year"
+                      >
+                        Next Year
+                      </th>
                     )}
                     {historyTab === 'fhsa' && (
                       <th className="px-3 py-2.5 text-right font-medium">Lifetime Used</th>
@@ -619,8 +635,7 @@ export const InvestmentsPage: React.FC = () => {
                 Investment P&amp;L by Account Type
               </h3>
               <p className="text-xs text-ink-secondary">
-                P&amp;L = Current Combined Balance − (Total Contributions − Total Withdrawals) per
-                account type.
+                Current balance minus net invested capital by account type
               </p>
             </div>
           </div>
@@ -742,7 +757,7 @@ export const InvestmentsPage: React.FC = () => {
               Contributions &amp; Withdrawals Ledger
             </h3>
             <p className="text-xs text-ink-secondary">
-              {filteredTransactions.length} transaction(s) shown
+              {filteredTransactions.length} transaction{filteredTransactions.length === 1 ? '' : 's'}
             </p>
           </div>
 

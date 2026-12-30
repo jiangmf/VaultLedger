@@ -163,18 +163,24 @@ export const AccountsPage: React.FC = () => {
         </div>
 
         <div className="flex rounded-xl bg-surface-subtle p-1 text-xs font-medium">
-          {(['all', 'active', 'inactive'] as const).map((st) => (
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'active', label: 'Active' },
+              { id: 'inactive', label: 'Inactive' },
+            ] as const
+          ).map((st) => (
             <button
-              key={st}
+              key={st.id}
               type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 capitalize transition ${
-                statusFilter === st
+              onClick={() => setStatusFilter(st.id)}
+              className={`rounded-lg px-3 py-1.5 transition ${
+                statusFilter === st.id
                   ? 'bg-surface text-ink-primary shadow-sm'
                   : 'text-ink-secondary hover:text-ink-primary'
               }`}
             >
-              {st}
+              {st.label}
             </button>
           ))}
         </div>
@@ -297,7 +303,12 @@ export const AccountsPage: React.FC = () => {
                   )}
 
                   {acc.notes && (
-                    <p className="mt-2.5 text-xs leading-relaxed text-ink-muted">{acc.notes}</p>
+                    <p
+                      title={acc.notes}
+                      className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-ink-muted"
+                    >
+                      {acc.notes}
+                    </p>
                   )}
                 </div>
 

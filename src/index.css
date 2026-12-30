@@ -4,6 +4,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --bg-canvas: 248 250 252;
     --bg-surface: 255 255 255;
     --bg-subtle: 241 245 249;
@@ -16,6 +17,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --bg-canvas: 9 13 22;
     --bg-surface: 15 23 42;
     --bg-subtle: 23 33 56;

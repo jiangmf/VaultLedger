@@ -235,7 +235,7 @@ export const BalancesPage: React.FC = () => {
               </button>
             )}
             <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
-              <Calculator className="h-3.5 w-3.5" /> Equations supported (e.g. 100+200)
+              <Calculator className="h-3.5 w-3.5" /> Supports math (e.g. 100+200)
             </span>
           </div>
         </div>
@@ -393,7 +393,7 @@ export const BalancesPage: React.FC = () => {
           <div>
             <h3 className="text-base font-semibold text-ink-primary">Snapshot History</h3>
             <p className="text-xs text-ink-secondary">
-              {timeline.length} recorded date(s) — includes historical values from inactive accounts
+              {timeline.length} snapshot{timeline.length === 1 ? '' : 's'}
             </p>
           </div>
         </div>

@@ -501,7 +501,7 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
               onChange={(e) => setSourceFilter(e.target.value)}
               className="rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-primary focus:border-emerald-500 focus:outline-none"
             >
-              <option value="">All Cards / Sources</option>
+              <option value="">All Cards &amp; Sources</option>
               {availableSources.map((src) => (
                 <option key={src} value={src}>
                   {src}
@@ -514,62 +514,69 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
         <button
           type="button"
           onClick={() => setImportOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-400"
+          className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-400"
         >
-          <Upload className="h-3.5 w-3.5" /> Import Statement
+          <Upload className="h-3.5 w-3.5" /> Import Statements
         </button>
       </div>
 
       {/* KPI Row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <p className="text-xs font-medium text-ink-muted">
-            Net Spending · {windows.current.label}
-          </p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-ink-primary">
+        <div className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs font-medium text-ink-muted">
+              Net Spending · {windows.current.label}
+            </span>
+            <Receipt className="h-4 w-4 shrink-0 text-emerald-400" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-ink-primary">
             {formatCAD(kpis.netSpending)}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            {kpis.deltaAmount !== null ? (
-              <span
-                className={`inline-flex items-center gap-1 font-medium ${
-                  kpis.deltaAmount > 0 ? 'text-rose-400' : 'text-emerald-400'
-                }`}
-              >
-                {kpis.deltaAmount > 0 ? (
-                  <TrendingUp className="h-3.5 w-3.5" />
-                ) : (
-                  <TrendingDown className="h-3.5 w-3.5" />
-                )}
-                {kpis.deltaAmount > 0 ? '+' : ''}
-                {formatCAD(kpis.deltaAmount)}
-                {kpis.deltaPercent !== null &&
-                  ` (${kpis.deltaPercent > 0 ? '+' : ''}${kpis.deltaPercent.toFixed(1)}%)`}
-                {windows.previous ? ` vs ${windows.previous.label}` : ''}
-              </span>
-            ) : (
-              <span className="text-ink-muted">No prior period baseline</span>
+          <div className="mt-2 space-y-0.5 text-xs">
+            <div className="flex items-center gap-1 whitespace-nowrap">
+              {kpis.deltaAmount !== null ? (
+                <span
+                  className={`inline-flex items-center gap-1 font-medium tabular-nums ${
+                    kpis.deltaAmount > 0 ? 'text-rose-400' : 'text-emerald-400'
+                  }`}
+                >
+                  {kpis.deltaAmount > 0 ? (
+                    <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <TrendingDown className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  {formatCAD(kpis.deltaAmount, { signed: true, whole: true })}
+                  {kpis.deltaPercent !== null &&
+                    ` (${kpis.deltaPercent > 0 ? '+' : ''}${kpis.deltaPercent.toFixed(1)}%)`}
+                  {windows.previous ? ` vs ${windows.previous.label}` : ''}
+                </span>
+              ) : (
+                <span className="text-ink-muted">No prior baseline</span>
+              )}
+            </div>
+            {sameMonthYoY && (
+              <p className="whitespace-nowrap text-[11px] tabular-nums text-ink-muted">
+                YoY vs {sameMonthYoY.label}:{' '}
+                <span
+                  className={`font-semibold ${
+                    sameMonthYoY.delta > 0 ? 'text-rose-400' : 'text-emerald-400'
+                  }`}
+                >
+                  {sameMonthYoY.delta > 0 ? '+' : ''}
+                  {sameMonthYoY.pct.toFixed(1)}% (
+                  {formatCAD(sameMonthYoY.delta, { signed: true, whole: true })})
+                </span>
+              </p>
             )}
           </div>
-          {sameMonthYoY && (
-            <p className="mt-1 text-[11px] tabular-nums text-ink-muted">
-              YoY vs {sameMonthYoY.label}:{' '}
-              <span
-                className={`font-semibold ${
-                  sameMonthYoY.delta > 0 ? 'text-rose-400' : 'text-emerald-400'
-                }`}
-              >
-                {sameMonthYoY.delta > 0 ? '+' : ''}
-                {sameMonthYoY.pct.toFixed(1)}% ({sameMonthYoY.delta > 0 ? '+' : ''}
-                {formatCAD(sameMonthYoY.delta)})
-              </span>
-            </p>
-          )}
         </div>
 
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <p className="text-xs font-medium text-ink-muted">Daily Average Spend</p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-ink-primary">
+        <div className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Daily Average Spend</span>
+            <CalendarRange className="h-4 w-4 shrink-0 text-sky-400" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-ink-primary">
             {formatCAD(kpis.dailyAverage)}
           </p>
           <p className="mt-2 text-xs text-ink-muted">
@@ -577,10 +584,14 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <p className="text-xs font-medium text-ink-muted">Activity &amp; Refunds</p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-ink-primary">
-            {kpis.transactionCount} <span className="text-sm font-medium text-ink-muted">charges</span>
+        <div className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Activity &amp; Refunds</span>
+            <CreditCard className="h-4 w-4 shrink-0 text-violet-400" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-ink-primary">
+            {kpis.transactionCount}{' '}
+            <span className="font-sans text-sm font-medium text-ink-muted">charges</span>
           </p>
           <p className="mt-2 text-xs text-ink-secondary">
             {kpis.refundCount > 0 ? (
@@ -594,26 +605,39 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <p className="text-xs font-medium text-ink-muted">Largest Single Purchase</p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-ink-primary">
+        <div className="flex flex-col justify-between rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-ink-muted">Largest Purchase</span>
+            <TrendingUp className="h-4 w-4 shrink-0 text-amber-400" />
+          </div>
+          <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-ink-primary">
             {kpis.largestExpense ? formatCAD(kpis.largestExpense.amount) : '—'}
           </p>
-          <p className="mt-2 truncate text-xs text-ink-secondary">
-            {kpis.largestExpense
-              ? `${kpis.largestExpense.merchant} · ${formatShortDate(kpis.largestExpense.date)}`
-              : 'No expenses in range'}
-          </p>
+          {kpis.largestExpense ? (
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+              <span
+                className="truncate text-ink-secondary"
+                title={kpis.largestExpense.merchant}
+              >
+                {kpis.largestExpense.merchant}
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-mono text-[11px] text-ink-muted">
+                {formatShortDate(kpis.largestExpense.date)}
+              </span>
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-ink-muted">No expenses in range</p>
+          )}
         </div>
       </div>
 
       {/* Main Charts Row */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Spending Breakdown Donut + Drilldown Table */}
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 xl:col-span-5">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card xl:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-ink-primary">Spending by Category</h3>
+              <h3 className="text-base font-semibold text-ink-primary">Spending by Category</h3>
               <p className="text-xs text-ink-muted">Click a category to filter transactions</p>
             </div>
             <Badge variant="slate">{positiveBreakdown.length} categories</Badge>
@@ -683,9 +707,9 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
         </div>
 
         {/* Monthly Spending Trend */}
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5 xl:col-span-7">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card xl:col-span-7">
           <div>
-            <h3 className="text-sm font-semibold text-ink-primary">Monthly Spending Trend</h3>
+            <h3 className="text-base font-semibold text-ink-primary">Monthly Spending Trend</h3>
             <p className="text-xs text-ink-muted">Monthly net spend by category</p>
           </div>
 
@@ -728,7 +752,7 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
 
       {/* Year-over-Year Comparison */}
       {yoyComparison && (
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
           {(() => {
             const useMatched =
               yoyScope === 'matched' &&
@@ -770,7 +794,7 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <BarChart3 className="h-4 w-4 text-emerald-400" />
-                    <h3 className="text-sm font-semibold text-ink-primary">
+                    <h3 className="text-base font-semibold text-ink-primary">
                       Year-over-Year Comparison
                     </h3>
                     {activeDeltaPercent !== null && (
@@ -1212,49 +1236,67 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
 
       {/* Insights Row */}
       {insights.length > 0 && (
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-2 text-base font-semibold text-ink-primary">
             <Lightbulb className="h-4 w-4 text-amber-400" />
             Spending Insights
           </div>
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {insights.map((ins) => (
-              <div
-                key={ins.id}
-                className={`flex flex-col justify-between rounded-xl border p-3.5 text-xs ${
-                  ins.tone === 'warning'
-                    ? 'border-amber-500/30 bg-amber-500/10'
-                    : ins.tone === 'positive'
-                      ? 'border-emerald-500/30 bg-emerald-500/10'
-                      : 'border-border-subtle bg-surface-subtle/50'
-                }`}
-              >
-                <div>
-                  <p className="font-semibold text-ink-primary">{ins.title}</p>
-                  <p className="mt-1 leading-relaxed text-ink-secondary">{ins.detail}</p>
-                </div>
-                {ins.actionCategoryId && (
+            {insights.map((ins) => {
+              const handleInsightDrilldown = () => {
+                if (ins.actionCategoryId) {
+                  if (ins.id.startsWith('yoy-') && yoyComparison) {
+                    onDrilldown({
+                      categoryId: ins.actionCategoryId,
+                      sourceLabel: sourceFilter || undefined,
+                      startDate: `${yoyComparison.baseYear}-01-01`,
+                      endDate: `${yoyComparison.baseYear}-12-31`,
+                    });
+                  } else {
+                    handleCategoryClick(ins.actionCategoryId);
+                  }
+                  return;
+                }
+                if (ins.id === 'yoy-overall-pace' && yoyComparison) {
+                  onDrilldown({
+                    sourceLabel: sourceFilter || undefined,
+                    startDate: `${yoyComparison.baseYear}-01-01`,
+                    endDate: `${yoyComparison.baseYear}-12-31`,
+                  });
+                  return;
+                }
+                onDrilldown({
+                  sourceLabel: sourceFilter || undefined,
+                  startDate: windows.current.startDate ?? undefined,
+                  endDate: windows.current.endDate ?? undefined,
+                });
+              };
+
+              return (
+                <div
+                  key={ins.id}
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 text-xs ${
+                    ins.tone === 'warning'
+                      ? 'border-amber-500/30 bg-amber-500/10'
+                      : ins.tone === 'positive'
+                        ? 'border-emerald-500/30 bg-emerald-500/10'
+                        : 'border-border-subtle bg-surface-subtle/50'
+                  }`}
+                >
+                  <div>
+                    <p className="font-semibold text-ink-primary">{ins.title}</p>
+                    <p className="mt-1 leading-relaxed text-ink-secondary">{ins.detail}</p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (ins.id.startsWith('yoy-') && yoyComparison) {
-                        onDrilldown({
-                          categoryId: ins.actionCategoryId,
-                          sourceLabel: sourceFilter || undefined,
-                          startDate: `${yoyComparison.baseYear}-01-01`,
-                          endDate: `${yoyComparison.baseYear}-12-31`,
-                        });
-                      } else {
-                        handleCategoryClick(ins.actionCategoryId!);
-                      }
-                    }}
-                    className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 hover:underline"
+                    onClick={handleInsightDrilldown}
+                    className="mt-2.5 inline-flex items-center gap-1 self-start text-[11px] font-semibold text-emerald-400 hover:underline"
                   >
                     Inspect transactions <ArrowRight className="h-3 w-3" />
                   </button>
-                )}
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1262,16 +1304,19 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
       {/* Bottom Row: Top Merchants & Recurring Charges */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Top Merchants */}
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-              <Store className="h-4 w-4 text-sky-400" />
-              Top Merchants ({windows.current.label})
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-base font-semibold text-ink-primary">
+                <Store className="h-4 w-4 text-sky-400" />
+                Top Merchants ({windows.current.label})
+              </div>
+              <p className="mt-0.5 text-xs text-ink-muted">Highest net spend merchants in period</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('expenses-transactions')}
-              className="text-xs font-medium text-emerald-400 hover:underline"
+              className="shrink-0 whitespace-nowrap text-xs font-medium text-emerald-400 hover:underline"
             >
               View Ledger →
             </button>
@@ -1315,46 +1360,45 @@ export const ExpensesDashboardPage: React.FC<ExpensesDashboardPageProps> = ({
         </div>
 
         {/* Detected Recurring Charges */}
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-              <Repeat className="h-4 w-4 text-violet-400" />
-              Detected Recurring Charges
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-base font-semibold text-ink-primary">
+                <Repeat className="h-4 w-4 shrink-0 text-violet-400" />
+                Detected Recurring Charges
+              </div>
+              <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
+                {activeRecurringCharges.length > 0
+                  ? `Active: ~${formatCAD(monthlyRecurringTotal)}/mo · ${formatCAD(monthlyRecurringTotal * 12)}/yr`
+                  : 'Monthly bills and subscriptions'}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {activeRecurringCharges.length > 0 && (
-                <Badge variant="violet">
-                  Active: ~{formatCAD(monthlyRecurringTotal)}/mo ·{' '}
-                  {formatCAD(monthlyRecurringTotal * 12)}/yr
-                </Badge>
-              )}
-              {endedRecurringCount > 0 && activeRecurringCharges.length > 0 && (
-                <div className="inline-flex rounded-lg border border-border-subtle bg-surface-subtle p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setRecurringView('active')}
-                    className={`rounded-md px-2 py-0.5 font-medium transition ${
-                      recurringView === 'active'
-                        ? 'bg-surface text-ink-primary shadow-sm'
-                        : 'text-ink-secondary hover:text-ink-primary'
-                    }`}
-                  >
-                    Active ({activeRecurringCharges.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRecurringView('all')}
-                    className={`rounded-md px-2 py-0.5 font-medium transition ${
-                      recurringView === 'all'
-                        ? 'bg-surface text-ink-primary shadow-sm'
-                        : 'text-ink-secondary hover:text-ink-primary'
-                    }`}
-                  >
-                    All ({recurringCharges.length})
-                  </button>
-                </div>
-              )}
-            </div>
+            {endedRecurringCount > 0 && activeRecurringCharges.length > 0 && (
+              <div className="inline-flex shrink-0 rounded-lg border border-border-subtle bg-surface-subtle p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setRecurringView('active')}
+                  className={`whitespace-nowrap rounded-md px-2 py-0.5 font-medium transition ${
+                    recurringView === 'active'
+                      ? 'bg-surface text-ink-primary shadow-sm'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  Active ({activeRecurringCharges.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecurringView('all')}
+                  className={`whitespace-nowrap rounded-md px-2 py-0.5 font-medium transition ${
+                    recurringView === 'all'
+                      ? 'bg-surface text-ink-primary shadow-sm'
+                      : 'text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  All ({recurringCharges.length})
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 max-h-[420px] divide-y divide-border-subtle overflow-y-auto pr-1">

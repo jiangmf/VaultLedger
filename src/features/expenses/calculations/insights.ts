@@ -126,7 +126,7 @@ export function generateExpenseInsights(params: {
           id: `spike-${topSpike.catId}`,
           tone: 'warning',
           title: `${topSpike.catName} spiked +${Math.round(topSpike.pctDiff)}%`,
-          detail: `You spent ${formatCAD(topSpike.current)} in ${periodLabel} — ${formatCAD(topSpike.diff)} above your ${priorMonths.length}-month average of ${formatCAD(topSpike.avg)}.`,
+          detail: `${formatCAD(topSpike.current)} in ${periodLabel} — ${formatCAD(topSpike.diff)} above your ${priorMonths.length}-month avg (${formatCAD(topSpike.avg)}).`,
           actionCategoryId: topSpike.catId,
         });
       }
@@ -157,7 +157,7 @@ export function generateExpenseInsights(params: {
           id: 'yoy-same-month',
           tone: diff > 0 ? 'warning' : 'positive',
           title: `${diff > 0 ? 'Up' : 'Down'} ${Math.abs(pct).toFixed(1)}% vs ${monthShort}`,
-          detail: `You spent ${formatCAD(netSpending)} in ${periodLabel} compared to ${formatCAD(priorNet)} in ${monthShort} (${diff > 0 ? '+' : ''}${formatCAD(diff)}).`,
+          detail: `${formatCAD(netSpending)} in ${periodLabel} vs ${formatCAD(priorNet)} in ${monthShort} (${diff > 0 ? '+' : ''}${formatCAD(diff)}).`,
         });
       }
     }
@@ -245,7 +245,7 @@ export function generateExpenseInsights(params: {
       id: 'recurring-summary',
       tone: 'info',
       title: `${activeRecurring.length} active recurring ${activeRecurring.length === 1 ? 'charge' : 'charges'} (~${formatCAD(monthlyRecurring)}/mo)`,
-      detail: `Estimated ${formatCAD(annualRecurring)}/year in currently active bills & subscriptions detected from your statement history.`,
+      detail: `Estimated ${formatCAD(annualRecurring)}/year across active bills & subscriptions.`,
     });
   }
 
@@ -254,8 +254,8 @@ export function generateExpenseInsights(params: {
     insights.push({
       id: 'refunds-netted',
       tone: 'positive',
-      title: `${formatCAD(totalRefunds)} in refunds & credits netted`,
-      detail: `Refunds and cashback credits lowered your net spending in ${periodLabel} cleanly within their matched categories.`,
+      title: `${formatCAD(totalRefunds)} in refunds netted`,
+      detail: `Refunds and credits reduced net spending in ${periodLabel}.`,
     });
   }
 

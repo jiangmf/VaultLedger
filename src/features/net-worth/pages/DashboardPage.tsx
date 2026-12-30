@@ -350,8 +350,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-ink-primary">
             {formatCAD(latest.investmentTotal)}
           </p>
-          <div className="mt-2 flex items-center gap-1.5 text-xs">
-            <span className="text-ink-muted">Total P&amp;L:</span>
+          <div className="mt-2 flex items-center gap-1.5 whitespace-nowrap text-xs">
+            <span className="text-ink-muted">P&amp;L:</span>
             <span
               className={`font-mono font-semibold tabular-nums ${
                 pnlReport.overall.pnlDollars >= 0 ? 'text-emerald-400' : 'text-rose-400'
@@ -440,11 +440,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
             return (
               <div key={ins.id} className={`rounded-2xl border p-4 ${accent}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
-                    {ins.title}
-                  </span>
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <span className="truncate">{ins.title}</span>
                 </div>
                 <p className={`mt-1.5 font-mono text-lg font-bold tabular-nums ${metricColor}`}>
                   {ins.metric}
@@ -466,7 +464,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 ? `${formatCAD(periodDelta.dollarChange, { signed: true, whole: true })} (${formatPercent(
                     periodDelta.percentChange,
                     { signed: true },
-                  )}) across ${filteredTimeline.length} snapshot(s)`
+                  )}) across ${filteredTimeline.length} snapshot${filteredTimeline.length === 1 ? '' : 's'}`
                 : 'Historical net worth trajectory'}
             </p>
           </div>
@@ -853,7 +851,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   style={{ backgroundColor: color }}
                 />
                 {acc.name}
-                {!acc.isActive && (
+                {!acc.isActive && !/\((closed|inactive)\)/i.test(acc.name) && (
                   <span className="text-[10px] text-ink-muted">(Inactive)</span>
                 )}
               </button>
@@ -919,20 +917,30 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 shadow-card">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-semibold text-ink-primary">
-                Investment Capital vs. Current Value &amp; P&amp;L
-              </h3>
+              <h3 className="text-base font-semibold text-ink-primary">Investment P&amp;L</h3>
               <p className="text-xs text-ink-secondary">
-                Comparing net contributed capital against current balances by account type
+                Net invested capital vs. current value by account type
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('investments')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:underline"
-            >
-              Full P&amp;L Ledger <ArrowRight className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-slate-500" />
+                  Net Contributed
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Current Value
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('investments')}
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:underline"
+              >
+                Full P&amp;L Ledger <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-center">

@@ -178,15 +178,11 @@ export const CategoriesRulesPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header & Section Switch */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-secondary">
-          Manage spending categories, learned merchant rules, and card/source labels.
-        </p>
-
         <div className="inline-flex rounded-xl border border-border-subtle bg-surface p-1 text-xs">
           <button
             type="button"
             onClick={() => setSection('categories')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               section === 'categories'
                 ? 'bg-emerald-500/20 text-emerald-400'
                 : 'text-ink-secondary hover:text-ink-primary'
@@ -197,7 +193,7 @@ export const CategoriesRulesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSection('rules')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               section === 'rules'
                 ? 'bg-emerald-500/20 text-emerald-400'
                 : 'text-ink-secondary hover:text-ink-primary'
@@ -208,7 +204,7 @@ export const CategoriesRulesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSection('sources')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
+            className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium transition ${
               section === 'sources'
                 ? 'bg-emerald-500/20 text-emerald-400'
                 : 'text-ink-secondary hover:text-ink-primary'
@@ -216,6 +212,45 @@ export const CategoriesRulesPage: React.FC = () => {
           >
             <CreditCard className="h-3.5 w-3.5" /> Cards &amp; Sources ({sourceCount})
           </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {section === 'categories' && (
+            <button
+              type="button"
+              onClick={openAddCategory}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Category
+            </button>
+          )}
+          {section === 'rules' && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleReapplyAll(true)}
+                disabled={merchantRules.length === 0}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary disabled:opacity-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Apply to Uncategorized
+              </button>
+              <button
+                type="button"
+                onClick={() => handleReapplyAll(false)}
+                disabled={merchantRules.length === 0}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary disabled:opacity-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Re-apply All
+              </button>
+              <button
+                type="button"
+                onClick={openAddRule}
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Rule
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -227,102 +262,60 @@ export const CategoriesRulesPage: React.FC = () => {
 
       {/* CATEGORIES SECTION */}
       {section === 'categories' && (
-        <div className="space-y-4">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={openAddCategory}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Category
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map((cat) => {
-              const stat = categoryStats.get(cat.id) ?? { count: 0, net: 0 };
-              const isUncat = cat.id === UNCATEGORIZED_CATEGORY_ID;
-              return (
-                <div
-                  key={cat.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/10"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink-primary">{cat.name}</p>
-                      <p className="text-xs tabular-nums text-ink-muted">
-                        {stat.count} tx · {formatCAD(stat.net)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditCategory(cat)}
-                      title="Edit category"
-                      className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-subtle hover:text-ink-primary"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </button>
-                    {!isUncat && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeletingCat(cat);
-                          setReassignTargetId(UNCATEGORIZED_CATEGORY_ID);
-                        }}
-                        title="Delete category"
-                        className="rounded-lg p-1.5 text-ink-muted hover:bg-rose-500/15 hover:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((cat) => {
+            const stat = categoryStats.get(cat.id) ?? { count: 0, net: 0 };
+            const isUncat = cat.id === UNCATEGORIZED_CATEGORY_ID;
+            return (
+              <div
+                key={cat.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/10"
+                    style={{ backgroundColor: cat.color }}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink-primary">{cat.name}</p>
+                    <p className="text-xs tabular-nums text-ink-muted">
+                      {stat.count} tx · {formatCAD(stat.net)}
+                    </p>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEditCategory(cat)}
+                    title="Edit category"
+                    className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-subtle hover:text-ink-primary"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  {!isUncat && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeletingCat(cat);
+                        setReassignTargetId(UNCATEGORIZED_CATEGORY_ID);
+                      }}
+                      title="Delete category"
+                      className="rounded-lg p-1.5 text-ink-muted hover:bg-rose-500/15 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {/* LEARNED MERCHANT RULES SECTION */}
       {section === 'rules' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleReapplyAll(true)}
-                disabled={merchantRules.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary disabled:opacity-50"
-              >
-                <RefreshCw className="h-3.5 w-3.5" /> Apply to Uncategorized
-              </button>
-              <button
-                type="button"
-                onClick={() => handleReapplyAll(false)}
-                disabled={merchantRules.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary disabled:opacity-50"
-              >
-                <RefreshCw className="h-3.5 w-3.5" /> Re-apply to All Matching
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={openAddRule}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Merchant Rule
-            </button>
-          </div>
-
-          <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-surface">
+        <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-surface">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-border-subtle bg-surface-subtle/60 text-[11px] uppercase tracking-wider text-ink-muted">
                 <tr>
@@ -391,17 +384,16 @@ export const CategoriesRulesPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </div>
       )}
 
       {/* CARDS & SOURCES SECTION */}
       {section === 'sources' && (
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
           <div className="mb-4">
-            <h3 className="text-sm font-semibold text-ink-primary">Card &amp; Source Labels</h3>
+            <h3 className="text-base font-semibold text-ink-primary">Card &amp; Source Labels</h3>
             <p className="mt-0.5 text-xs text-ink-secondary">
-              Rename any card or bank source label across all matching transactions and import
-              batches. Renaming to an existing label merges both sources cleanly.
+              Rename, merge, or remove card and bank source labels across transactions and import
+              batches.
             </p>
           </div>
           <ManageSourcesList />

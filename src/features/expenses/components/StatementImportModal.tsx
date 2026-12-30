@@ -769,7 +769,7 @@ export const StatementImportModal: React.FC<StatementImportModalProps> = ({
               type="button"
               onClick={() => void runProcessingQueue()}
               disabled={!canStartProcessing}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted disabled:ring-1 disabled:ring-border-subtle"
             >
               <Sparkles className="h-4 w-4" />
               Parse {queue.length > 0 ? `${queue.length} ` : ''}Statement

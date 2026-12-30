@@ -307,33 +307,33 @@ export const LocalAiPage: React.FC = () => {
       {/* Hardware + Model Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Hardware Card */}
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <div className="flex items-center gap-2.5 text-sm font-semibold text-ink-primary">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-2.5 text-base font-semibold text-ink-primary">
             <Cpu className="h-4 w-4 text-sky-400" />
             Detected Hardware
           </div>
           <div className="mt-4 space-y-2.5 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-ink-muted">GPU / Compute</span>
-              <span className="font-medium text-ink-primary">
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">GPU / Compute</span>
+              <span className="truncate font-medium text-ink-primary">
                 {status.hardware?.gpuName ?? 'Unavailable (Web Mode)'}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Detected VRAM</span>
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Detected VRAM</span>
               <span className="tabular-nums font-medium text-ink-primary">
                 {vramGb ? `${vramGb} GB` : '—'}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Recommended Backend</span>
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Recommended Backend</span>
               <Badge variant="sky">
                 {(status.hardware?.recommendedBackend ?? 'cuda').toUpperCase()}
               </Badge>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Est. Peak VRAM Usage</span>
-              <span className="tabular-nums font-medium text-emerald-400">
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Est. Peak VRAM</span>
+              <span className="whitespace-nowrap tabular-nums font-medium text-emerald-400">
                 ~{selectedPreset.estimatedVramGb} GB ({status.activeParallelSlots ?? selectedPreset.parallelSlots}× ·{' '}
                 {status.configuredParallelSlots ? 'custom' : 'auto'})
               </span>
@@ -342,49 +342,56 @@ export const LocalAiPage: React.FC = () => {
         </div>
 
         {/* Runtime & Storage Card */}
-        <div className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <div className="flex items-center gap-2.5 text-sm font-semibold text-ink-primary">
+        <div className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-card">
+          <div className="flex items-center gap-2.5 text-base font-semibold text-ink-primary">
             <HardDrive className="h-4 w-4 text-violet-400" />
             Model &amp; Local Storage
           </div>
           <div className="mt-4 space-y-2.5 text-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-ink-muted">Vision Model</span>
-              <span className="truncate font-medium text-ink-primary">
-                {status.manifest?.modelDisplayName ?? status.preset.displayName}
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Vision Model</span>
+              <span
+                className="truncate font-medium text-ink-primary"
+                title={status.manifest?.modelDisplayName ?? selectedPreset.displayName}
+              >
+                {(status.manifest?.modelDisplayName ?? selectedPreset.displayName).split(' (')[0]}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Installed Backend</span>
-              <span className="font-medium text-ink-primary">
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Installed Backend</span>
+              <span className="whitespace-nowrap font-medium text-ink-primary">
                 {status.manifest
                   ? `${status.manifest.backend.toUpperCase()} (${status.manifest.llamaReleaseTag})`
                   : 'Not installed'}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-ink-muted">Local Disk Usage</span>
-              <span className="tabular-nums font-medium text-ink-primary">
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Local Disk Usage</span>
+              <span className="whitespace-nowrap tabular-nums font-medium text-ink-primary">
                 {status.installed
                   ? formatBytes(status.diskUsageBytes)
                   : `~${selectedPreset.estimatedDiskGb} GB required`}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="shrink-0 text-ink-muted">Storage Folder</span>
-              <span
-                className="truncate font-mono text-xs text-ink-secondary"
-                title={status.aiRootDir}
-              >
-                {status.aiRootDir || 'Desktop app only'}
-              </span>
+            <div className="flex items-center justify-between gap-4">
+              <span className="shrink-0 whitespace-nowrap text-ink-muted">Storage Folder</span>
+              {status.aiRootDir ? (
+                <span
+                  className="truncate font-mono text-xs text-ink-secondary"
+                  title={status.aiRootDir}
+                >
+                  {status.aiRootDir}
+                </span>
+              ) : (
+                <span className="font-medium text-ink-secondary">Desktop app only</span>
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* One-Click Setup & Controls Card */}
-      <div className="rounded-2xl border border-border-subtle bg-surface p-6">
+      <div className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-semibold text-ink-primary">
@@ -393,7 +400,7 @@ export const LocalAiPage: React.FC = () => {
             <p className="mt-0.5 text-xs text-ink-secondary">
               {status.installed
                 ? 'Test, preload or unload VRAM, adjust parallel slots, or switch models.'
-                : `Downloads llama.cpp + ${selectedPreset.displayName} (~${selectedPreset.estimatedDiskGb} GB) with SHA-256 verification.`}
+                : 'Downloads llama.cpp and the selected vision model with SHA-256 verification.'}
             </p>
           </div>
 
@@ -511,7 +518,7 @@ export const LocalAiPage: React.FC = () => {
               type="button"
               onClick={() => void handleInstall()}
               disabled={!status.available || isInstallingNow}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-muted disabled:ring-1 disabled:ring-border-subtle disabled:shadow-none"
             >
               {isInstallingNow ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

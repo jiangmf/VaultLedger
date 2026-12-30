@@ -429,9 +429,9 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
     <div className="space-y-5">
       {/* Header Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-secondary">
-          Showing <strong className="text-ink-primary">{filteredTransactions.length}</strong> of{' '}
-          {transactions.length} entries · Net:{' '}
+        <p className="whitespace-nowrap text-xs text-ink-secondary">
+          <strong className="text-ink-primary">{filteredTransactions.length}</strong> of{' '}
+          {transactions.length} · Net:{' '}
           <strong className="tabular-nums text-ink-primary">
             {formatCAD(filteredNetTotal)}
           </strong>
@@ -441,22 +441,22 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
           >
-            <CreditCard className="h-3.5 w-3.5" /> Cards / Sources ({availableSources.length})
+            <CreditCard className="h-3.5 w-3.5" /> Cards &amp; Sources ({availableSources.length})
           </button>
           <button
             type="button"
             onClick={() => setBatchesOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
           >
-            <History className="h-3.5 w-3.5" /> Import Batches ({importBatches.length})
+            <History className="h-3.5 w-3.5" /> Batches ({importBatches.length})
           </button>
           {vaultDoc && transactions.length > 0 && (
             <button
               type="button"
               onClick={() => exportExpenseTransactionsCsv(vaultDoc)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
@@ -464,16 +464,16 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-primary hover:border-border-strong"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-medium text-ink-primary hover:border-border-strong"
           >
             <Plus className="h-3.5 w-3.5" /> Add Manual
           </button>
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
           >
-            <Upload className="h-3.5 w-3.5" /> Import Statement
+            <Upload className="h-3.5 w-3.5" /> Import Statements
           </button>
         </div>
       </div>
@@ -598,25 +598,35 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
             />
           </div>
         )}
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="ml-auto inline-flex items-center gap-1 whitespace-nowrap rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink-primary"
+          >
+            <X className="h-3.5 w-3.5" /> Clear filters
+          </button>
+        )}
       </div>
 
       {/* Filter Bar */}
-      <div className="grid grid-cols-1 gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3.5 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-center gap-2.5 rounded-2xl border border-border-subtle bg-surface p-3.5 sm:grid-cols-2 lg:grid-cols-12">
         <div className="relative min-w-0 sm:col-span-2 lg:col-span-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search merchant, raw description, note..."
-            className="w-full rounded-xl border border-border-subtle bg-surface-subtle py-1.5 pl-8 pr-3 text-xs text-ink-primary focus:border-emerald-500 focus:outline-none"
+            placeholder="Search merchant, description, note..."
+            className="w-full rounded-xl border border-border-subtle bg-surface-subtle py-2 pl-8 pr-3 text-xs leading-4 text-ink-primary placeholder:text-ink-muted focus:border-emerald-500 focus:outline-none"
           />
         </div>
 
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-2.5 py-1.5 text-xs text-ink-primary focus:border-emerald-500 focus:outline-none lg:col-span-3"
+          className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-xs leading-4 text-ink-primary focus:border-emerald-500 focus:outline-none lg:col-span-3"
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
@@ -629,9 +639,9 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
         <select
           value={sourceFilter}
           onChange={(e) => setSourceFilter(e.target.value)}
-          className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-2.5 py-1.5 text-xs text-ink-primary focus:border-emerald-500 focus:outline-none lg:col-span-3"
+          className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-xs leading-4 text-ink-primary focus:border-emerald-500 focus:outline-none lg:col-span-3"
         >
-          <option value="">All Cards / Sources</option>
+          <option value="">All Cards &amp; Sources</option>
           {availableSources.map((src) => (
             <option key={src} value={src}>
               {src}
@@ -644,26 +654,14 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
           onChange={(e) =>
             setTypeFilter(e.target.value as 'all' | 'expense' | 'refund' | 'excluded')
           }
-          className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-2.5 py-1.5 text-xs text-ink-primary focus:border-emerald-500 focus:outline-none lg:col-span-2"
+          className="min-w-0 rounded-xl border border-border-subtle bg-surface-subtle px-3 py-2 text-xs leading-4 text-ink-primary focus:border-emerald-500 focus:outline-none lg:col-span-2"
         >
-          <option value="all">Expenses &amp; Refunds</option>
-          <option value="expense">Expenses Only</option>
-          <option value="refund">Refunds Only</option>
-          <option value="excluded">Excluded Items</option>
+          <option value="all">All Types</option>
+          <option value="expense">Expenses</option>
+          <option value="refund">Refunds</option>
+          <option value="excluded">Excluded</option>
         </select>
       </div>
-
-      {hasActiveFilters && (
-        <div className="flex items-center text-xs">
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 font-medium text-ink-secondary hover:text-ink-primary"
-          >
-            <X className="h-3 w-3" /> Clear filters
-          </button>
-        </div>
-      )}
 
       {/* Bulk Selection Bar */}
       {selectedIds.size > 0 && (
@@ -1205,12 +1203,12 @@ export const TransactionsPage: React.FC<TransactionsPageProps> = ({
         </form>
       </Modal>
 
-      {/* Manage Cards / Sources Modal */}
+      {/* Manage Cards & Sources Modal */}
       <Modal
         open={sourcesOpen}
         onClose={() => setSourcesOpen(false)}
         title="Manage Cards & Sources"
-        subtitle="Rename any existing card/source label across all matching transactions and import batches. Renaming to an existing label merges them."
+        subtitle="Rename, merge, or remove card and bank source labels across transactions and import batches."
         maxWidthClass="max-w-xl"
       >
         <ManageSourcesList

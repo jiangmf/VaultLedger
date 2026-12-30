@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Cloud,
   ExternalLink,
@@ -215,40 +216,39 @@ export const AuthVaultGate: React.FC = () => {
               VaultLedger
             </h1>
             <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-              Private Canadian net worth, registered contribution rooms (TFSA, FHSA, RRSP), and
-              local-AI expense tracking — encrypted client-side before syncing to your own Google
-              Drive.
+              Private Canadian net worth, registered contribution rooms, and offline local-AI
+              expense tracking.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[
               {
-                title: 'Zero-Knowledge Vault',
-                desc: 'Encrypted client-side with PBKDF2 + AES-256-GCM. Keys stay in memory only.',
+                title: 'Encrypted in Memory',
+                desc: 'PBKDF2 + AES-256-GCM encryption client-side. Keys never leave RAM.',
               },
               {
-                title: 'Your Google Drive',
-                desc: 'Stored in FinancialTracker/vault.enc.json with least-privilege drive.file scope.',
+                title: 'Your Own Storage',
+                desc: 'Sync vault.enc.json to Google Drive (drive.file) or keep local.',
               },
               {
-                title: 'Canadian Registered Accounts',
-                desc: 'Track Banking, TFSA, FHSA, RRSP, Margin, Liabilities, and investment P&L.',
+                title: 'Registered Accounts',
+                desc: 'TFSA, FHSA, RRSP rooms, Banking, Margin, Liabilities, and P&L.',
               },
               {
-                title: 'Local-AI Expense Tracking',
-                desc: 'Parse CSV & PDF statements offline with category trends, YoY, and recurring bills.',
+                title: 'Local-AI Expenses',
+                desc: 'Parse CSV & PDF statements offline with YoY trends and recurring bills.',
               },
             ].map((item) => (
               <div
                 key={item.title}
                 className="rounded-xl border border-border-subtle bg-surface/70 p-3.5"
               >
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                  {item.title}
+                <div className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink-primary">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span className="truncate">{item.title}</span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{item.desc}</p>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -322,21 +322,22 @@ export const AuthVaultGate: React.FC = () => {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleLocalConnect()}
-                  className="flex w-full items-center justify-between rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3.5 text-left transition hover:border-border-strong hover:bg-surface-subtle"
+                  className="group flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3.5 text-left transition hover:border-border-strong hover:bg-surface-subtle"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
                       <HardDrive className="h-4 w-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-ink-primary">
                         Local Encrypted Vault
                       </p>
                       <p className="text-xs text-ink-secondary">
-                        Encrypted on this device (migrate to Google Drive anytime)
+                        Stored on this device · migrate to Google Drive anytime
                       </p>
                     </div>
                   </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-ink-primary" />
                 </button>
 
                 {/* Demo Sandbox */}
@@ -344,21 +345,22 @@ export const AuthVaultGate: React.FC = () => {
                   type="button"
                   disabled={busy}
                   onClick={startDemoMode}
-                  className="flex w-full items-center justify-between rounded-xl border border-border-subtle bg-surface-subtle/20 px-4 py-3.5 text-left transition hover:border-border-strong hover:bg-surface-subtle/60"
+                  className="group flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-subtle/20 px-4 py-3.5 text-left transition hover:border-border-strong hover:bg-surface-subtle/60"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
                       <Play className="h-4 w-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-ink-primary">
                         Launch Demo Sandbox
                       </p>
                       <p className="text-xs text-ink-secondary">
-                        Explore sample accounts, contribution rooms, and 2 years of expenses
+                        Sample accounts, rooms, and 2 years of expenses
                       </p>
                     </div>
                   </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-ink-primary" />
                 </button>
               </div>
             )}

@@ -100,6 +100,11 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, onTabChange, chil
     return 'dark';
   });
 
+  // Reset window scroll position when switching tabs
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [activeTab]);
+
   // Sync HTML class with theme
   useEffect(() => {
     const root = window.document.documentElement;

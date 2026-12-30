@@ -315,14 +315,14 @@ export const VaultSettingsPage: React.FC = () => {
             type="button"
             disabled={!envelope}
             onClick={() => envelope && downloadEncryptedVault(envelope)}
-            className="flex flex-col items-start rounded-xl border border-border-subtle bg-surface-subtle/40 p-4 text-left transition hover:border-border-strong hover:bg-surface-subtle disabled:opacity-40"
+            className="flex flex-col items-start rounded-xl border border-border-subtle bg-surface-subtle/40 p-4 text-left transition hover:border-border-strong hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45"
           >
             <ShieldCheck className="h-5 w-5 text-amber-400" />
             <span className="mt-2 text-sm font-semibold text-ink-primary">
               Download .enc.json
             </span>
             <span className="mt-0.5 text-xs text-ink-secondary">
-              Encrypted vault backup
+              {envelope ? 'Encrypted vault backup' : 'Unavailable in Demo Sandbox'}
             </span>
           </button>
         </div>

@@ -134,7 +134,7 @@ export const ManageSourcesList: React.FC<ManageSourcesListProps> = ({
         return (
           <div
             key={src.label}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3 text-xs"
+            className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface-subtle/40 px-4 py-3 text-xs"
           >
             {isEditing ? (
               <form
@@ -224,25 +224,25 @@ export const ManageSourcesList: React.FC<ManageSourcesListProps> = ({
               </div>
             ) : (
               <>
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-sky-400">
                     <CreditCard className="h-4 w-4" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink-primary">{src.label}</p>
-                    <p className="text-[11px] tabular-nums text-ink-muted">
-                      {src.txCount} transaction{src.txCount === 1 ? '' : 's'}
+                    <p className="truncate text-[11px] tabular-nums text-ink-muted">
+                      {src.txCount} tx
                       {src.batchCount > 0 &&
-                        ` · ${src.batchCount} import batch${src.batchCount === 1 ? '' : 'es'}`}
+                        ` · ${src.batchCount} batch${src.batchCount === 1 ? '' : 'es'}`}
                       {' · '}Net {formatCAD(Math.round(src.netSpending * 100) / 100)}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => startEditing(src.label)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-border-strong hover:text-ink-primary"
                   >
                     <Edit3 className="h-3.5 w-3.5" /> Rename
                   </button>
@@ -250,7 +250,7 @@ export const ManageSourcesList: React.FC<ManageSourcesListProps> = ({
                     type="button"
                     onClick={() => startRemoving(src.label)}
                     title="Remove card/source label"
-                    className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-400"
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Remove
                   </button>

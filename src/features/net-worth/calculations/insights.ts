@@ -78,17 +78,17 @@ export function generateDashboardInsights(params: {
     insights.push({
       id: 'growth-attribution',
       tone: pnlDollars >= 0 ? 'positive' : 'warning',
-      title: 'Market Return vs. Capital',
+      title: 'Market Return',
       metric: `${formatCAD(pnlDollars, { signed: true, whole: true })} (${formatPercent(pnlPercent, {
         signed: true,
       })})`,
       detail:
         pnlDollars >= 0
-          ? `${gainShare.toFixed(1)}% of your current investment balance comes from market P&L on ${formatCAD(
+          ? `${gainShare.toFixed(1)}% of investments from market P&L on ${formatCAD(
               netContributed,
               { whole: true },
-            )} net invested.`
-          : `Investments are currently below net contributed capital of ${formatCAD(netContributed, {
+            )} invested.`
+          : `Below net contributed capital of ${formatCAD(netContributed, {
               whole: true,
             })}.`,
     });
@@ -121,7 +121,7 @@ export function generateDashboardInsights(params: {
     insights.push({
       id: 'room-remaining',
       tone: 'info',
-      title: 'Current Registered Room Left',
+      title: 'Registered Room Left',
       metric: formatCAD(totalLeft, { whole: true }),
       detail: labels,
     });

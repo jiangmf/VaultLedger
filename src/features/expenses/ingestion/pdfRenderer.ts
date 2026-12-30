@@ -1,4 +1,4 @@
-import * as pdfjsLib from 'pdfjs-dist';
+import type { PageViewport, PDFDocumentProxy } from 'pdfjs-dist';
 import {
   extractIconGlyphTemplateFromRgba,
   renderUpscaledIconTile,
@@ -15,11 +15,21 @@ import {
   type NativeTextExtractedRow,
 } from './pdfTextTableExtractor';
 
-// Resolve worker URL safely for both Vite dev server and Electron file:// bundles
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url,
-).toString();
+let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null;
+
+async function loadPdfJs(): Promise<typeof import('pdfjs-dist')> {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import('pdfjs-dist').then((mod) => {
+      // Resolve worker URL safely for both Vite dev server and Electron file:// bundles
+      mod.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.min.mjs',
+        import.meta.url,
+      ).toString();
+      return mod;
+    });
+  }
+  return pdfjsPromise;
+}
 
 export class PdfPasswordRequiredError extends Error {
   readonly incorrectPassword: boolean;
@@ -151,7 +161,7 @@ const DATE_CHUNK_TOKEN_RE =
  */
 function extractRowIconPatchesFromCanvas(
   rawCanvas: HTMLCanvasElement,
-  viewport: pdfjsLib.PageViewport,
+  viewport: PageViewport,
   lineGeoms: LineGeometry[],
   nativeRows: NativeTextExtractedRow[],
 ): DetectedRowIconPatch[] {
@@ -372,7 +382,9 @@ export async function renderPdfForAi(
   // Auto-cropping trims ~35-45% blank margins, so 1650px pre-crop gives crisp ~1200-1400px content!
   const maxEdgePx = options?.maxEdgePx ?? 1650;
 
-  let pdfDoc: pdfjsLib.PDFDocumentProxy;
+  const pdfjsLib = await loadPdfJs();
+
+  let pdfDoc: PDFDocumentProxy;
   try {
     const loadingTask = pdfjsLib.getDocument({
       data: new Uint8Array(fileBytes.slice(0)),

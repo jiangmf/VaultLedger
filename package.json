@@ -1,7 +1,7 @@
 {
   "name": "financial-tracker",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Zero-knowledge encrypted Canadian Net Worth, Contribution Room, and Investment P&L Tracker backed by Google Drive.",
   "author": "VaultLedger",
   "main": "electron/main.cjs",
